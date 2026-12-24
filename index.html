@@ -24,8 +24,7 @@
   .ok{color:#1d6b33;font-weight:600}
   .bad{color:#a12d22;font-weight:600}
   audio{width:100%;margin-top:8px}
-  #cv{width:100%;touch-action:none;border-radius:10px;background:#ddd;display:block}
-  #back img{width:100%;border-radius:10px;margin-top:8px}
+    #back img{width:100%;border-radius:10px;margin-top:8px}
   #summary{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#f4f2ee;padding:10px;border-radius:10px}
   .hide{display:none!important}
 </style>
@@ -52,15 +51,15 @@
   <audio id="vplay" controls class="hide"></audio>
 </section>
 
-<!-- 3. Photo + drawing -->
+<!-- 3. Photo -->
 <section>
-  <h2>3 · Photo + drawing <span class="st" id="s3">⬜</span></h2>
-  <div class="small" id="pmsg">Take a photo, then draw on it with your finger.</div>
+  <h2>3 · Photo <span class="st" id="s3">⬜</span></h2>
+  <div class="small" id="pmsg">Tap Camera, point at the room, tap ⬤. The photo is saved at once.</div>
   <div class="row">
-    <button class="btn main" id="plive">📷 Camera in page</button>
-    <button class="btn" id="pcam">📷 Phone camera</button>
+    <button class="btn main" id="plive">📷 Camera</button>
     <button class="btn" id="plib">🖼 From library</button>
   </div>
+  <input type="file" id="flib" accept="image/*" class="hide">
   <div id="livebox" class="hide" style="margin-top:10px">
     <video id="live" playsinline autoplay muted style="width:100%;border-radius:10px;background:#000"></video>
     <div class="row">
@@ -68,15 +67,7 @@
       <button class="btn red" id="lshot">⬤ Take photo</button>
     </div>
   </div>
-  <input type="file" id="fcam" accept="image/*" capture="environment" class="hide">
-  <input type="file" id="flib" accept="image/*" class="hide">
-  <div id="drawbox" class="hide" style="margin-top:10px">
-    <canvas id="cv"></canvas>
-    <div class="row">
-      <button class="btn" id="undo">↶ Undo</button>
-      <button class="btn main" id="done">✓ Done</button>
-    </div>
-  </div>
+  <img id="pview" class="hide" style="width:100%;border-radius:10px;margin-top:10px">
 </section>
 
 <!-- 4. Upload round trip -->
@@ -166,61 +157,35 @@ function vstopped(){
 }
 $('vrec').onclick=function(){ if (rec && rec.state==='recording') rec.stop(); else vstart(); };
 
-/* ---------- 3. Photo + drawing ---------- */
-var cv=$('cv'), ctx=cv.getContext('2d'), base=null, strokes=[], cur=null, pdata=null, PHOTO_HOW='';
-/* Camera inside the page (getUserMedia video): same on iPhone and Android, no gallery. */
-var lstream=null;
+/* ---------- 3. Photo (camera inside the page, saved on capture, no drawing) ---------- */
+var pdata=null, PHOTO_HOW='', lstream=null;
 function lstop(){ if (lstream) lstream.getTracks().forEach(function(t){ t.stop(); }); lstream=null; $('livebox').classList.add('hide'); }
+function keep(src, w, h, how){
+  var k=Math.min(1,1280/Math.max(w,h)), c=document.createElement('canvas');
+  c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+  pdata=c.toDataURL('image/jpeg',0.8); PHOTO_HOW=how;
+  var kb=Math.round(pdata.length*3/4/1024);
+  $('pview').src=pdata; $('pview').classList.remove('hide'); $('plive').textContent='📷 Retake';
+  msg('pmsg','✅ Photo saved · '+kb+' KB.','ok'); set('photo','✅', how+', '+kb+'KB');
+  updSend();
+}
 $('plive').onclick=function(){
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('pmsg','❌ No camera API in this view.','bad'); set('photo','❌','no camera API'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('pmsg','❌ No camera in this view. Use From library.','bad'); set('photo','❌','no camera API'); return; }
   msg('pmsg','Allow the camera if the phone asks…');
   navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(s){
-    lstream=s; $('live').srcObject=s; $('livebox').classList.remove('hide'); $('drawbox').classList.add('hide');
+    lstream=s; $('live').srcObject=s; $('livebox').classList.remove('hide'); $('pview').classList.add('hide');
     msg('pmsg','Point at the room and tap ⬤ Take photo.');
-  }).catch(function(err){ var n=(err&&err.name)||'error'; msg('pmsg','❌ Camera refused: '+n,'bad'); set('photo','❌','camera '+n); });
+  }).catch(function(err){ var n=(err&&err.name)||'error'; msg('pmsg','❌ Camera refused: '+n+'. Use From library.','bad'); set('photo','❌','camera '+n); });
 };
-$('lcancel').onclick=function(){ lstop(); msg('pmsg','Take a photo, then draw on it with your finger.'); };
-$('lshot').onclick=function(){
-  var v=$('live'), w=v.videoWidth, h=v.videoHeight; if (!w) return;
-  var k=Math.min(1,1280/Math.max(w,h)), c=document.createElement('canvas');
-  c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-  lstop(); cv.width=c.width; cv.height=c.height; base=c; strokes=[]; pdata=null; PHOTO_HOW='in-page'; redraw();
-  $('drawbox').classList.remove('hide');
-  msg('pmsg','Draw on the photo with your finger (red pen). Then tap Done.');
-};
-$('pcam').onclick=function(){ PHOTO_HOW='phone camera'; $('fcam').value=''; $('fcam').click(); };
-$('plib').onclick=function(){ PHOTO_HOW='library'; $('flib').value=''; $('flib').click(); };
-$('fcam').onchange=$('flib').onchange=function(e){
+$('lcancel').onclick=function(){ lstop(); msg('pmsg','Tap Camera, point at the room, tap ⬤. The photo is saved at once.'); if (pdata) $('pview').classList.remove('hide'); };
+$('lshot').onclick=function(){ var v=$('live'); if (!v.videoWidth) return; keep(v, v.videoWidth, v.videoHeight, 'camera'); lstop(); };
+$('plib').onclick=function(){ $('flib').value=''; $('flib').click(); };
+$('flib').onchange=function(e){
   var f=e.target.files && e.target.files[0]; if (!f) return;
-  msg('pmsg','Loading photo…');
   var img=new Image();
-  img.onload=function(){
-    var max=1280, w=img.naturalWidth, h=img.naturalHeight, k=Math.min(1,max/Math.max(w,h));
-    cv.width=Math.round(w*k); cv.height=Math.round(h*k);
-    base=img; strokes=[]; pdata=null; redraw();
-    $('drawbox').classList.remove('hide');
-    msg('pmsg','Draw on the photo with your finger (red pen). Then tap Done.');
-    URL.revokeObjectURL(img.src);
-  };
+  img.onload=function(){ keep(img, img.naturalWidth, img.naturalHeight, 'library'); URL.revokeObjectURL(img.src); };
   img.onerror=function(){ msg('pmsg','❌ Could not open this photo.','bad'); set('photo','❌','cannot open'); };
   img.src=URL.createObjectURL(f);
-};
-function redraw(){
-  ctx.drawImage(base,0,0,cv.width,cv.height);
-  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#e01b1b'; ctx.lineWidth=Math.max(4,cv.width/120);
-  strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); }); if (s.length===1) ctx.lineTo(s[0][0]+.1,s[0][1]); ctx.stroke(); });
-}
-function pt(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; }
-cv.addEventListener('pointerdown',function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); cur=[pt(e)]; strokes.push(cur); redraw(); });
-cv.addEventListener('pointermove',function(e){ if (!cur) return; e.preventDefault(); cur.push(pt(e)); redraw(); });
-['pointerup','pointercancel'].forEach(function(t){ cv.addEventListener(t,function(){ cur=null; }); });
-$('undo').onclick=function(){ strokes.pop(); redraw(); };
-$('done').onclick=function(){
-  pdata=cv.toDataURL('image/jpeg',0.8);
-  var kb=Math.round(pdata.length*3/4/1024);
-  if (strokes.length) { msg('pmsg','✅ Photo with '+strokes.length+' line(s) ready · '+kb+' KB.','ok'); set('photo','✅', PHOTO_HOW+', '+strokes.length+' lines, '+kb+'KB'); }
-  else { msg('pmsg','Photo ready but nothing drawn. Draw a circle to test the pen.','bad'); set('photo','⚠️','no drawing'); }
-  updSend();
 };
 
 /* ---------- 4. Upload and get back ---------- */
