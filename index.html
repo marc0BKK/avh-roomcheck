@@ -57,8 +57,16 @@
   <h2>3 · Photo + drawing <span class="st" id="s3">⬜</span></h2>
   <div class="small" id="pmsg">Take a photo, then draw on it with your finger.</div>
   <div class="row">
-    <button class="btn main" id="pcam">📷 Take photo</button>
+    <button class="btn main" id="plive">📷 Camera in page</button>
+    <button class="btn" id="pcam">📷 Phone camera</button>
     <button class="btn" id="plib">🖼 From library</button>
+  </div>
+  <div id="livebox" class="hide" style="margin-top:10px">
+    <video id="live" playsinline autoplay muted style="width:100%;border-radius:10px;background:#000"></video>
+    <div class="row">
+      <button class="btn" id="lcancel">✕ Cancel</button>
+      <button class="btn red" id="lshot">⬤ Take photo</button>
+    </div>
   </div>
   <input type="file" id="fcam" accept="image/*" capture="environment" class="hide">
   <input type="file" id="flib" accept="image/*" class="hide">
@@ -159,9 +167,29 @@ function vstopped(){
 $('vrec').onclick=function(){ if (rec && rec.state==='recording') rec.stop(); else vstart(); };
 
 /* ---------- 3. Photo + drawing ---------- */
-var cv=$('cv'), ctx=cv.getContext('2d'), base=null, strokes=[], cur=null, pdata=null;
-$('pcam').onclick=function(){ $('fcam').value=''; $('fcam').click(); };
-$('plib').onclick=function(){ $('flib').value=''; $('flib').click(); };
+var cv=$('cv'), ctx=cv.getContext('2d'), base=null, strokes=[], cur=null, pdata=null, PHOTO_HOW='';
+/* Camera inside the page (getUserMedia video): same on iPhone and Android, no gallery. */
+var lstream=null;
+function lstop(){ if (lstream) lstream.getTracks().forEach(function(t){ t.stop(); }); lstream=null; $('livebox').classList.add('hide'); }
+$('plive').onclick=function(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('pmsg','❌ No camera API in this view.','bad'); set('photo','❌','no camera API'); return; }
+  msg('pmsg','Allow the camera if the phone asks…');
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(s){
+    lstream=s; $('live').srcObject=s; $('livebox').classList.remove('hide'); $('drawbox').classList.add('hide');
+    msg('pmsg','Point at the room and tap ⬤ Take photo.');
+  }).catch(function(err){ var n=(err&&err.name)||'error'; msg('pmsg','❌ Camera refused: '+n,'bad'); set('photo','❌','camera '+n); });
+};
+$('lcancel').onclick=function(){ lstop(); msg('pmsg','Take a photo, then draw on it with your finger.'); };
+$('lshot').onclick=function(){
+  var v=$('live'), w=v.videoWidth, h=v.videoHeight; if (!w) return;
+  var k=Math.min(1,1280/Math.max(w,h)), c=document.createElement('canvas');
+  c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  lstop(); cv.width=c.width; cv.height=c.height; base=c; strokes=[]; pdata=null; PHOTO_HOW='in-page'; redraw();
+  $('drawbox').classList.remove('hide');
+  msg('pmsg','Draw on the photo with your finger (red pen). Then tap Done.');
+};
+$('pcam').onclick=function(){ PHOTO_HOW='phone camera'; $('fcam').value=''; $('fcam').click(); };
+$('plib').onclick=function(){ PHOTO_HOW='library'; $('flib').value=''; $('flib').click(); };
 $('fcam').onchange=$('flib').onchange=function(e){
   var f=e.target.files && e.target.files[0]; if (!f) return;
   msg('pmsg','Loading photo…');
@@ -190,7 +218,7 @@ $('undo').onclick=function(){ strokes.pop(); redraw(); };
 $('done').onclick=function(){
   pdata=cv.toDataURL('image/jpeg',0.8);
   var kb=Math.round(pdata.length*3/4/1024);
-  if (strokes.length) { msg('pmsg','✅ Photo with '+strokes.length+' line(s) ready · '+kb+' KB.','ok'); set('photo','✅', strokes.length+' lines, '+kb+'KB'); }
+  if (strokes.length) { msg('pmsg','✅ Photo with '+strokes.length+' line(s) ready · '+kb+' KB.','ok'); set('photo','✅', PHOTO_HOW+', '+strokes.length+' lines, '+kb+'KB'); }
   else { msg('pmsg','Photo ready but nothing drawn. Draw a circle to test the pen.','bad'); set('photo','⚠️','no drawing'); }
   updSend();
 };
