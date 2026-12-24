@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>AVH Mini App test</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f2ee;color:#222;padding-bottom:40px}
+  header{background:#2f4a3a;color:#fff;padding:14px 16px}
+  header h1{margin:0;font-size:19px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  section{background:#fff;margin:12px;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  h2{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  .st{font-size:22px}
+  .small{font-size:13px;color:#666;word-break:break-word}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .btn{border:0;border-radius:11px;padding:12px 16px;font-size:16px;font-weight:600;background:#e7ece8;color:#2f4a3a;cursor:pointer}
+  .btn.main{background:#2f4a3a;color:#fff}
+  .btn.red{background:#c0392b;color:#fff}
+  .btn:disabled{opacity:.4}
+  .ok{color:#1d6b33;font-weight:600}
+  .bad{color:#a12d22;font-weight:600}
+  audio{width:100%;margin-top:8px}
+  #cv{width:100%;touch-action:none;border-radius:10px;background:#ddd;display:block}
+  #back img{width:100%;border-radius:10px;margin-top:8px}
+  #summary{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#f4f2ee;padding:10px;border-radius:10px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>AVH · Mini App test</h1>
+  <p>Do the 4 tests, then take a screenshot of the summary at the bottom.</p>
+</header>
+
+<!-- 1. Who am I -->
+<section>
+  <h2>1 · Telegram identity <span class="st" id="s1">…</span></h2>
+  <div id="who" class="small"></div>
+</section>
+
+<!-- 2. Voice -->
+<section>
+  <h2>2 · Voice recording <span class="st" id="s2">⬜</span></h2>
+  <div class="small" id="vmsg">Tap Record, allow the microphone, speak a few words, tap Stop.</div>
+  <div class="row">
+    <button class="btn red" id="vrec">🎤 Record</button>
+  </div>
+  <audio id="vplay" controls class="hide"></audio>
+</section>
+
+<!-- 3. Photo + drawing -->
+<section>
+  <h2>3 · Photo + drawing <span class="st" id="s3">⬜</span></h2>
+  <div class="small" id="pmsg">Take a photo, then draw on it with your finger.</div>
+  <div class="row">
+    <button class="btn main" id="pcam">📷 Take photo</button>
+    <button class="btn" id="plib">🖼 From library</button>
+  </div>
+  <input type="file" id="fcam" accept="image/*" capture="environment" class="hide">
+  <input type="file" id="flib" accept="image/*" class="hide">
+  <div id="drawbox" class="hide" style="margin-top:10px">
+    <canvas id="cv"></canvas>
+    <div class="row">
+      <button class="btn" id="undo">↶ Undo</button>
+      <button class="btn main" id="done">✓ Done</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Upload round trip -->
+<section>
+  <h2>4 · Send to server and get back <span class="st" id="s4">⬜</span></h2>
+  <div class="small" id="umsg">After tests 2 and 3, tap Send. The page uploads the voice and the photo, then downloads them back.</div>
+  <div class="row"><button class="btn main" id="send" disabled>⬆ Send test</button></div>
+  <div id="back"></div>
+</section>
+
+<section>
+  <h2>Summary</h2>
+  <div id="summary"></div>
+</section>
+
+<script>
+/* Test server: the separate AVH media-lab Apps Script (not the live Daily Check app). */
+var ENDPOINT = 'https://script.google.com/macros/s/AKfycbxC9h9gyjqN9zh8dijoNlmbUhI5svY-cXiodDJ1ANrKtMO_2mO7p-LLZ0lj34TAGmOisg/exec';
+function $(i){return document.getElementById(i)}
+var R = {id:'⬜', voice:'⬜', photo:'⬜', upload:'⬜'}, NOTE = {};
+function set(k, s, note){ R[k]=s; if(note!=null) NOTE[k]=note; $({id:'s1',voice:'s2',photo:'s3',upload:'s4'}[k]).textContent=s; summary(); }
+function msg(el,t,c){ $(el).textContent=t; $(el).className='small '+(c||''); }
+
+/* ---------- 1. Telegram identity ---------- */
+var TG = window.Telegram && Telegram.WebApp, USER = null, INIT = '';
+if (TG) {
+  TG.ready(); try{ TG.expand(); }catch(e){}
+  /* Stop the swipe-down-to-close gesture, so drawing does not close the app (Telegram 7.7+). */
+  try{ if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); }catch(e){}
+  INIT = TG.initData || '';
+  USER = TG.initDataUnsafe && TG.initDataUnsafe.user;
+}
+(function(){
+  var lines = [];
+  if (USER) {
+    lines.push('Name: ' + [USER.first_name, USER.last_name].filter(Boolean).join(' '));
+    if (USER.username) lines.push('Username: @' + USER.username);
+    lines.push('Telegram id: ' + USER.id);
+    if (USER.language_code) lines.push('Language: ' + USER.language_code);
+    set('id','✅', USER.first_name + ' #' + USER.id);
+  } else {
+    lines.push(TG && TG.platform && TG.platform!=='unknown' ? 'Inside Telegram but no user data.' : 'Not opened inside Telegram (no user data). Open it from the bot button.');
+    set('id','❌', 'no user');
+  }
+  lines.push('Telegram app: ' + (TG ? (TG.platform + ' · v' + TG.version) : 'none'));
+  lines.push('Signed login data: ' + (INIT ? 'yes (' + INIT.length + ' chars)' : 'no'));
+  $('who').innerHTML = lines.map(function(l){ return '<div></div>'; }).join('');
+  var d = $('who').children; for (var i=0;i<lines.length;i++) d[i].textContent = lines[i];
+})();
+
+/* ---------- 2. Voice ---------- */
+var rec=null, stream=null, chunks=[], t0=0, tick=null, vblob=null, vsecs=0;
+function pickType(){
+  var t=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
+  for (var i=0;i<t.length;i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t[i])) return t[i];
+  return '';
+}
+function vstart(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('vmsg','❌ This view has no microphone API (getUserMedia missing).','bad'); set('voice','❌','no getUserMedia'); return; }
+  if (!window.MediaRecorder) { msg('vmsg','❌ This view cannot record (MediaRecorder missing).','bad'); set('voice','❌','no MediaRecorder'); return; }
+  msg('vmsg','Allow the microphone if the phone asks…');
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+    stream=s; chunks=[];
+    var type=pickType(), opt={audioBitsPerSecond:48000}; if (type) opt.mimeType=type;
+    try { rec=new MediaRecorder(s,opt); } catch(e){ rec=new MediaRecorder(s); }
+    rec.ondataavailable=function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop=vstopped;
+    rec.start(); t0=Date.now();
+    $('vrec').textContent='⏹ Stop'; $('vplay').classList.add('hide');
+    tick=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); msg('vmsg','🔴 Recording… '+s+' s (max 60)'); if (s>=60) rec.stop(); },250);
+  }).catch(function(err){
+    var n=(err && err.name) || 'error';
+    msg('vmsg','❌ Microphone refused: '+n+(err && err.message ? ' – '+err.message : ''),'bad');
+    set('voice','❌', n);
+  });
+}
+function vstopped(){
+  clearInterval(tick);
+  stream.getTracks().forEach(function(t){ t.stop(); });
+  vsecs=Math.max(1,Math.round((Date.now()-t0)/1000));
+  vblob=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});
+  $('vplay').src=URL.createObjectURL(vblob); $('vplay').classList.remove('hide');
+  $('vrec').textContent='🎤 Record again';
+  if (vblob.size > 1000) { msg('vmsg','✅ Recorded '+vsecs+' s · '+Math.round(vblob.size/1024)+' KB ('+vblob.type+'). Play it to check you hear your voice.','ok'); set('voice','✅', vsecs+'s '+vblob.type); }
+  else { msg('vmsg','❌ Recording is empty.','bad'); set('voice','❌','empty'); }
+  updSend();
+}
+$('vrec').onclick=function(){ if (rec && rec.state==='recording') rec.stop(); else vstart(); };
+
+/* ---------- 3. Photo + drawing ---------- */
+var cv=$('cv'), ctx=cv.getContext('2d'), base=null, strokes=[], cur=null, pdata=null;
+$('pcam').onclick=function(){ $('fcam').value=''; $('fcam').click(); };
+$('plib').onclick=function(){ $('flib').value=''; $('flib').click(); };
+$('fcam').onchange=$('flib').onchange=function(e){
+  var f=e.target.files && e.target.files[0]; if (!f) return;
+  msg('pmsg','Loading photo…');
+  var img=new Image();
+  img.onload=function(){
+    var max=1280, w=img.naturalWidth, h=img.naturalHeight, k=Math.min(1,max/Math.max(w,h));
+    cv.width=Math.round(w*k); cv.height=Math.round(h*k);
+    base=img; strokes=[]; pdata=null; redraw();
+    $('drawbox').classList.remove('hide');
+    msg('pmsg','Draw on the photo with your finger (red pen). Then tap Done.');
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror=function(){ msg('pmsg','❌ Could not open this photo.','bad'); set('photo','❌','cannot open'); };
+  img.src=URL.createObjectURL(f);
+};
+function redraw(){
+  ctx.drawImage(base,0,0,cv.width,cv.height);
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='#e01b1b'; ctx.lineWidth=Math.max(4,cv.width/120);
+  strokes.forEach(function(s){ ctx.beginPath(); s.forEach(function(p,i){ i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); }); if (s.length===1) ctx.lineTo(s[0][0]+.1,s[0][1]); ctx.stroke(); });
+}
+function pt(e){ var r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; }
+cv.addEventListener('pointerdown',function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); cur=[pt(e)]; strokes.push(cur); redraw(); });
+cv.addEventListener('pointermove',function(e){ if (!cur) return; e.preventDefault(); cur.push(pt(e)); redraw(); });
+['pointerup','pointercancel'].forEach(function(t){ cv.addEventListener(t,function(){ cur=null; }); });
+$('undo').onclick=function(){ strokes.pop(); redraw(); };
+$('done').onclick=function(){
+  pdata=cv.toDataURL('image/jpeg',0.8);
+  var kb=Math.round(pdata.length*3/4/1024);
+  if (strokes.length) { msg('pmsg','✅ Photo with '+strokes.length+' line(s) ready · '+kb+' KB.','ok'); set('photo','✅', strokes.length+' lines, '+kb+'KB'); }
+  else { msg('pmsg','Photo ready but nothing drawn. Draw a circle to test the pen.','bad'); set('photo','⚠️','no drawing'); }
+  updSend();
+};
+
+/* ---------- 4. Upload and get back ---------- */
+function updSend(){ $('send').disabled = !(vblob || pdata); }
+var TEST_ID = 'mini_' + (USER ? USER.id : 'anon') + '_' + Date.now().toString(36);
+function post(kind, data, type, secs){
+  return fetch(ENDPOINT,{method:'POST',body:JSON.stringify({
+    id: TEST_ID+'_'+kind, kind:kind, data:data, type:type, secs:secs||0,
+    who: USER ? (USER.first_name+' #'+USER.id) : '', initData: INIT
+  })}).then(function(r){ return r.json(); }).then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || 'not saved'); });
+}
+function getBack(kind){
+  return fetch(ENDPOINT+'?get='+encodeURIComponent(TEST_ID+'_'+kind)).then(function(r){ return r.json(); })
+    .then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || 'not found'); return r.item; });
+}
+function toDataUrl(blob){ return new Promise(function(ok){ var f=new FileReader(); f.onload=function(){ ok(f.result); }; f.readAsDataURL(blob); }); }
+$('send').onclick=function(){
+  $('send').disabled=true; $('back').innerHTML=''; msg('umsg','Sending…');
+  var t=Date.now(), jobs=[];
+  if (vblob) jobs.push(toDataUrl(vblob).then(function(d){ return post('voice',d,vblob.type,vsecs); }).then(function(){ return getBack('voice'); }).then(function(it){
+    var a=document.createElement('audio'); a.controls=true; a.src=it.data; $('back').appendChild(document.createTextNode('Voice back from server ('+it.kb+' KB, '+it.at+'):')); $('back').appendChild(a);
+  }));
+  if (pdata) jobs.push(post('photo',pdata,'image/jpeg').then(function(){ return getBack('photo'); }).then(function(it){
+    var d=document.createElement('div'); d.textContent='Photo back from server ('+it.kb+' KB, sent by '+(it.who||'?')+'):';
+    var im=document.createElement('img'); im.src=it.data; $('back').appendChild(d); $('back').appendChild(im);
+  }));
+  Promise.all(jobs).then(function(){
+    var s=((Date.now()-t)/1000).toFixed(1);
+    msg('umsg','✅ Sent and received back in '+s+' s. Check the voice plays and the photo shows your drawing.','ok');
+    set('upload','✅', s+'s'); $('send').disabled=false;
+  }).catch(function(e){
+    msg('umsg','❌ '+(e.message||e)+'. Check the Wi-Fi and tap Send again.','bad');
+    set('upload','❌', String(e.message||e)); $('send').disabled=false;
+  });
+};
+
+/* ---------- Summary ---------- */
+function summary(){
+  var ua=navigator.userAgent;
+  var dev=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':'other';
+  $('summary').textContent =
+    'Phone: '+dev+' · Telegram '+(TG?TG.platform+' v'+TG.version:'—')+'\n'+
+    '1 Identity: '+R.id+' '+(NOTE.id||'')+'\n'+
+    '2 Voice:    '+R.voice+' '+(NOTE.voice||'')+'\n'+
+    '3 Photo:    '+R.photo+' '+(NOTE.photo||'')+'\n'+
+    '4 Upload:   '+R.upload+' '+(NOTE.upload||'')+'\n'+
+    ua;
+}
+summary();
+</script>
+</body>
+</html>
