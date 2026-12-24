@@ -1,240 +1,823 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex">
-<title>AVH Mini App test</title>
+<title>AVH Daily Room Check</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Work+Sans:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f4f2ee;color:#222;padding-bottom:40px}
-  header{background:#2f4a3a;color:#fff;padding:14px 16px}
-  header h1{margin:0;font-size:19px}
-  header p{margin:4px 0 0;font-size:13px;opacity:.85}
-  section{background:#fff;margin:12px;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-  h2{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
-  .st{font-size:22px}
-  .small{font-size:13px;color:#666;word-break:break-word}
-  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .btn{border:0;border-radius:11px;padding:12px 16px;font-size:16px;font-weight:600;background:#e7ece8;color:#2f4a3a;cursor:pointer}
-  .btn.main{background:#2f4a3a;color:#fff}
-  .btn.red{background:#c0392b;color:#fff}
-  .btn:disabled{opacity:.4}
-  .ok{color:#1d6b33;font-weight:600}
-  .bad{color:#a12d22;font-weight:600}
-  audio{width:100%;margin-top:8px}
-    #back img{width:100%;border-radius:10px;margin-top:8px}
-  #summary{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:13px;background:#f4f2ee;padding:10px;border-radius:10px}
-  .hide{display:none!important}
+:root{--bg:#f5f3ee;--card:#fff;--fg:#1f2a24;--muted:#6b726c;--line:#dcd9d0;--accent:#2f5d4a;--ok:#2e7d4f;--okbg:#d6ecdd;--warn:#9a6512;--warnbg:#fbebcb;--bad:#b3412e;--badbg:#f6d5cf;--info:#2d5f8a;--infobg:#dbe8f3;--grey:#ececec;--hl:#fff4d6;
+--display:"Fraunces",Georgia,serif;--body:"Work Sans",system-ui,-apple-system,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#141815;--card:#1d221f;--fg:#e8ebe6;--muted:#9aa29b;--line:#323a35;--accent:#7fb89d;--ok:#6cc08f;--okbg:#20382a;--warn:#e0b05a;--warnbg:#3d3018;--bad:#e2806d;--badbg:#45231d;--info:#8db8de;--infobg:#1d2c3a;--grey:#2a302c;--hl:#3a321a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;
+ padding:env(safe-area-inset-top,0) max(12px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0) max(12px,env(safe-area-inset-left,0px))}
+main{max-width:560px;margin:0 auto;padding-block:12px 100px;display:flex;flex-direction:column;gap:12px}
+main.wide{max-width:1120px}
+h1,h2{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
+h1{font-size:25px}h2{font-size:19px}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+label{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:6px}
+select,textarea,input{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+textarea{min-height:64px;resize:vertical}
+button{font:inherit;font-weight:600;border-radius:8px;padding:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.top{position:sticky;top:0;z-index:6;background:var(--bg);margin:0 -12px;padding:8px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top .who{flex:1;min-width:140px;font-size:14px;line-height:1.25}.top .who b{display:block}
+.top button{padding:8px 12px;font-size:14px}
+.top button[aria-current=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.nav::-webkit-scrollbar{display:none}
+.nav button{flex:0 0 auto;padding:7px 10px;font-size:13px;border-radius:99px;display:flex;flex-direction:column;align-items:center;line-height:1.15;min-width:74px}
+.nav button small{font-weight:500;font-size:11px;color:var(--muted)}
+.nav button.full{border-color:var(--ok);color:var(--ok)}.nav button.full small{color:var(--ok)}
+.nav button[aria-current=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}.nav button[aria-current=true] small{color:var(--bg)}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.item.missing{background:var(--hl);border-color:var(--warn)}
+.item .t{font-weight:500;line-height:1.35}
+.more{margin-top:-4px;font-size:14px;color:var(--muted)}.more summary{cursor:pointer;color:var(--accent);font-weight:500;padding:2px 0}.more p{margin:6px 0 0;line-height:1.45}
+.opts{display:grid;gap:6px}
+.opts button{padding:12px 4px;font-size:15px}
+.opts button[aria-pressed=true]{color:var(--bg)}
+.opts .g[aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+.opts .a[aria-pressed=true]{background:var(--warn);border-color:var(--warn)}
+.opts .n[aria-pressed=true]{background:var(--bad);border-color:var(--bad)}
+.opts .x[aria-pressed=true]{background:var(--muted);border-color:var(--muted)}
+.detail{display:flex;flex-direction:column;gap:10px;border-top:1px dashed var(--line);padding-top:10px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;text-transform:none;letter-spacing:0;font-size:15px;color:var(--fg);margin:0}
+.chk input{width:22px;height:22px;accent-color:var(--bad)}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos figure{margin:0;position:relative}
+.photos img{width:84px;height:84px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.photos figure button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;padding:0;border-radius:50%;font-size:14px;line-height:1}
+.file{display:flex;align-items:center;justify-content:center;border:1px dashed var(--accent);color:var(--accent);border-radius:8px;padding:12px;font-weight:600;cursor:pointer;text-transform:none;letter-spacing:0;font-size:15px;margin:0}
+.file input{display:none}
+button.file{width:100%;background:none}
+.cam{position:fixed;inset:0;background:#000;z-index:40;display:flex;flex-direction:column}
+.cam video{flex:1;width:100%;min-height:0;object-fit:contain;background:#000}
+.cam .cb{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px))}
+.cam .shot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#e33;padding:0}
+.cam .cx{background:none;color:#fff;border:1px solid #fff8;min-width:90px}
+.voice{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.voice audio{flex:1;min-width:180px;height:40px}
+.voice .rec{border-color:var(--bad);color:var(--bad);font-weight:600}
+.voice .rec.on{background:var(--bad);color:#fff}
+.req{color:var(--bad);font-size:13px;font-weight:600}
+.err{color:var(--bad);font-size:14px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));z-index:7}
+.foot .in{max-width:560px;margin:0 auto;display:flex;gap:8px}.foot .in>*{flex:1}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.rgrid button{padding:10px 4px;line-height:1.2}.rgrid button small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.rgrid button.done{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.rgrid button.done small{color:var(--ok)}
+.rgrid button.iss{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}.rgrid button.iss small{color:var(--warn)}
+.rgrid button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:1px}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kgrid div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center}
+.kgrid b{font-size:22px;font-variant-numeric:tabular-nums}
+.kgrid span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{padding:9px 12px;font-size:14px;flex:0 0 auto}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.banner{border-radius:12px;padding:14px 16px}
+.banner.ok{background:var(--okbg);border:1px solid var(--ok);color:var(--ok)}
+.banner.bad{background:var(--hl);border:1px solid var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi span{font-size:13px;color:var(--muted)}.kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.kpi.red{background:var(--badbg);border-color:var(--bad)}.kpi.red b,.kpi.red span{color:var(--bad)}
+.kpi.amber{background:var(--warnbg);border-color:var(--warn)}.kpi.amber b,.kpi.amber span{color:var(--warn)}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:start}
+.cmp{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.cmp.head{cursor:default;border-top:0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding-top:0}
+.cmp b{font-variant-numeric:tabular-nums}
+.cmp[aria-pressed=true]{background:var(--hl)}
+.s-ok{color:var(--ok)}.s-bad{color:var(--bad)}.s-none{color:var(--muted)}
+.tag{font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;white-space:nowrap;display:inline-block}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-bad{background:var(--badbg);color:var(--bad)}.t-warn{background:var(--warnbg);color:var(--warn)}
+.t-info{background:var(--infobg);color:var(--info)}.t-grey{background:var(--grey);color:var(--muted)}
+.bars{display:grid;grid-template-columns:90px 1fr 54px;gap:6px 10px;align-items:center;font-size:14px}
+.bars i{display:block;height:8px;border-radius:2px;margin:2px 0}
+.bars .hk{background:#7F77DD}.bars .fo{background:#1D9E75}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+table.simple{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.simple th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:6px 4px}
+table.simple td{padding:8px 4px;border-top:1px solid var(--line)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.issue{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--warn);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.issue.Closed{border-left-color:var(--ok)}
+.issue .q{font-weight:600}
+.meta{font-size:13px;color:var(--muted)}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pics figure{margin:0}.pics figcaption{font-size:12px;color:var(--muted);margin-top:2px}
+.pics img{width:100%;height:150px;object-fit:cover;border-radius:8px;cursor:zoom-in;display:block}
+.comments{font-size:13px;white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg2 button{border:0;border-radius:0;padding:12px;background:var(--card);color:var(--muted)}
+.seg2 button+button{border-left:1px solid var(--line)}
+.seg2 button.p[aria-pressed=true]{background:var(--badbg);color:var(--bad)}
+.seg2 button.f[aria-pressed=true]{background:var(--okbg);color:var(--ok)}
+.seg2 button:disabled{opacity:1;cursor:default}
+.seg2 button:not(:disabled):not([aria-pressed=true]){color:var(--fg)}.actions button{flex:1;min-width:110px;padding:10px}
+.form{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.empty{text-align:center;padding:24px;color:var(--muted)}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;border-radius:8px}
+.zoom .zl{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#fff;font-size:14px}
+.center{text-align:center}
+/* manager overview (condensed, phone first) */
+.ov{display:flex;flex-direction:column;gap:10px}
+.sec{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sec input{width:auto;padding:5px 8px;font-size:13px;text-transform:none;letter-spacing:0}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 3px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0}
+.tile span{font-size:11px;color:var(--muted);line-height:1.2}
+.tgrp{grid-column:span 2;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tgrp .cap{font-size:11px;color:var(--muted);text-align:center;line-height:1.1;font-weight:600}
+.tgrp .in{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1}.tile b{font-size:22px;font-variant-numeric:tabular-nums}
+.tile.red{background:var(--badbg);border-color:var(--bad)}.tile.red b{color:var(--bad)}
+.tile.amber{background:var(--warnbg);border-color:var(--warn)}.tile.amber b{color:var(--warn)}
+.ovgrid{display:grid;gap:10px}
+.ovc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ovc h3{margin:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:5px;display:flex;justify-content:space-between}
+.ovt{display:grid;grid-template-columns:minmax(0,1fr) 42px 38px 70px;gap:2px 6px;font-size:13px;align-items:center}
+.ovt.t3{grid-template-columns:minmax(0,1fr) 42px 70px}
+.ovr>span small{display:block;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.ovt .h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ovr{display:contents;cursor:pointer}
+.ovr>span{padding:5px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.ovr>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ovr:hover>span,.ovr:focus-visible>span{background:var(--hl)}
+.st{font-size:12px;font-weight:600}.st.bad{color:var(--bad)}.st.warn{color:var(--warn)}.st.ok{color:var(--ok)}.st.info{color:var(--info)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:11px;color:var(--muted);gap:4px}
+.stats b{display:block;font-size:18px;color:var(--fg);font-variant-numeric:tabular-nums}
+.heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:5px}
+.heat button{padding:7px 0;font-size:13px;border-radius:6px;background:var(--grey);border:1px solid transparent;color:var(--fg);font-variant-numeric:tabular-nums}
+.heat button.h1{background:#f0a35e;color:#3a1d00}.heat button.h2{background:#d64541;color:#fff}
+.more-d>summary{cursor:pointer;font-weight:600;color:var(--accent);padding:10px 0;list-style-position:inside}
+.more-d[open]>summary{margin-bottom:6px}
+.more-d>div{display:flex;flex-direction:column;gap:12px}
+.flash{outline:3px solid var(--accent);outline-offset:2px}
+@media (min-width:860px){.ovgrid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
+@media (max-width:380px){.tile span{font-size:10px}.tile b{font-size:19px}.ovt{grid-template-columns:minmax(0,1fr) 38px 34px 64px}.ovt.t3{grid-template-columns:minmax(0,1fr) 38px 64px}}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.list{grid-template-columns:1fr}.cmp{grid-template-columns:40px minmax(0,1fr) minmax(0,1fr)}.cmp .tag{grid-column:2/-1;justify-self:start}}
+@media (prefers-reduced-motion:reduce){.progress i{transition:none}}
 </style>
 </head>
 <body>
-<header>
-  <h1>AVH · Mini App test</h1>
-  <p>Do the 4 tests, then take a screenshot of the summary at the bottom.</p>
-</header>
-
-<!-- 1. Who am I -->
-<section>
-  <h2>1 · Telegram identity <span class="st" id="s1">…</span></h2>
-  <div id="who" class="small"></div>
-</section>
-
-<!-- 2. Voice -->
-<section>
-  <h2>2 · Voice recording <span class="st" id="s2">⬜</span></h2>
-  <div class="small" id="vmsg">Tap Record, allow the microphone, speak a few words, tap Stop.</div>
-  <div class="row">
-    <button class="btn red" id="vrec">🎤 Record</button>
-  </div>
-  <audio id="vplay" controls class="hide"></audio>
-</section>
-
-<!-- 3. Photo -->
-<section>
-  <h2>3 · Photo <span class="st" id="s3">⬜</span></h2>
-  <div class="small" id="pmsg">Tap Camera, point at the room, tap ⬤. The photo is saved at once.</div>
-  <div class="row">
-    <button class="btn main" id="plive">📷 Camera</button>
-    <button class="btn" id="plib">🖼 From library</button>
-  </div>
-  <input type="file" id="flib" accept="image/*" class="hide">
-  <div id="livebox" class="hide" style="margin-top:10px">
-    <video id="live" playsinline autoplay muted style="width:100%;border-radius:10px;background:#000"></video>
-    <div class="row">
-      <button class="btn" id="lcancel">✕ Cancel</button>
-      <button class="btn red" id="lshot">⬤ Take photo</button>
-    </div>
-  </div>
-  <img id="pview" class="hide" style="width:100%;border-radius:10px;margin-top:10px">
-</section>
-
-<!-- 4. Upload round trip -->
-<section>
-  <h2>4 · Send to server and get back <span class="st" id="s4">⬜</span></h2>
-  <div class="small" id="umsg">After tests 2 and 3, tap Send. The page uploads the voice and the photo, then downloads them back.</div>
-  <div class="row"><button class="btn main" id="send" disabled>⬆ Send test</button></div>
-  <div id="back"></div>
-</section>
-
-<section>
-  <h2>Summary</h2>
-  <div id="summary"></div>
-</section>
+<main id="app"><p class="muted">Loading…</p></main>
+<div class="foot" id="foot" hidden><div class="in" id="footin"></div></div>
 
 <script>
-/* Test server: the separate AVH media-lab Apps Script (not the live Daily Check app). */
-var ENDPOINT = 'https://script.google.com/macros/s/AKfycbxC9h9gyjqN9zh8dijoNlmbUhI5svY-cXiodDJ1ANrKtMO_2mO7p-LLZ0lj34TAGmOisg/exec';
-function $(i){return document.getElementById(i)}
-var R = {id:'⬜', voice:'⬜', photo:'⬜', upload:'⬜'}, NOTE = {};
-function set(k, s, note){ R[k]=s; if(note!=null) NOTE[k]=note; $({id:'s1',voice:'s2',photo:'s3',upload:'s4'}[k]).textContent=s; summary(); }
-function msg(el,t,c){ $(el).textContent=t; $(el).className='small '+(c||''); }
+/* ---------- shared ---------- */
+/* Server: the AVH Daily Check Apps Script, Telegram door (doPost in Telegram.js). */
+var API='__API_URL__';
+var TG=window.Telegram&&Telegram.WebApp, INIT=(TG&&TG.initData)||'';
+if(TG){ try{TG.ready();TG.expand();if(TG.disableVerticalSwipes)TG.disableVerticalSwipes();}catch(e){} }
+var PIN='tg', ME=null, VIEW='';
+/* Link from a Telegram alert: ...exec?room=05 opens that room's issues after login. */
+var LINK_ROOM='';
+/* Link from a Telegram alert: t.me/<bot>?startapp=room05 (or ?room=05) opens that room's issues. */
+(function(){ var r=(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.start_param)||new URLSearchParams(location.search).get('room')||'';
+  LINK_ROOM=String(r).replace(/\D/g,'').slice(0,3); if(LINK_ROOM.length===1) LINK_ROOM='0'+LINK_ROOM; })();
+var app=document.getElementById('app'), foot=document.getElementById('foot'), footin=document.getElementById('footin');
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function call(fn){var a=[].slice.call(arguments,1);
+  return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:a,initData:INIT})})
+    .then(function(r){return r.json();},function(){throw new Error('no connection');})
+    .then(function(r){ if(!r||!r.ok) throw new Error((r&&r.error)||'server error'); return r.data; });}
+function store(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}
+function read(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function $(id){return document.getElementById(id);}
+function each(sel,fn){[].forEach.call(document.querySelectorAll(sel),fn);}
+function msg(e){return e&&e.message?e.message:'no connection';}
+var VIEW_NAMES={check:'Daily check',inbox:'Issues',dashboard:'Dashboard'};
+/* In-page yes/no box and message (no browser pop-ups) */
+function ask(text,yes){ return new Promise(function(res){
+  var z=document.createElement('div'); z.className='zoom'; z.style.cursor='default';
+  z.innerHTML='<div class="card" role="dialog" aria-modal="true" style="max-width:360px;width:100%"><p style="margin:0">'+esc(text)+'</p><div class="row"><button id="askno">Cancel</button><button class="primary" id="askyes">'+esc(yes)+'</button></div></div>';
+  document.body.appendChild(z); $('askyes').focus();
+  $('askno').onclick=function(){ z.remove(); res(false); }; $('askyes').onclick=function(){ z.remove(); res(true); };
+}); }
+function toast(text){ var t=document.createElement('div'); t.className='card err'; t.setAttribute('role','alert');
+  t.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;max-width:520px;margin:0 auto;z-index:30';
+  t.textContent=text; document.body.appendChild(t); setTimeout(function(){t.remove();},6000); }
 
-/* ---------- 1. Telegram identity ---------- */
-var TG = window.Telegram && Telegram.WebApp, USER = null, INIT = '';
-if (TG) {
-  TG.ready(); try{ TG.expand(); }catch(e){}
-  /* Stop the swipe-down-to-close gesture, so drawing does not close the app (Telegram 7.7+). */
-  try{ if (TG.disableVerticalSwipes) TG.disableVerticalSwipes(); }catch(e){}
-  INIT = TG.initData || '';
-  USER = TG.initDataUnsafe && TG.initDataUnsafe.user;
+function topBar(){
+  return '<div class="top"><div class="who"><b>'+esc(ME.name)+'</b><span class="muted">'+esc(ME.role)+'</span></div>'+
+    (ME.views.length>1?ME.views.map(function(v){return '<button data-view="'+v+'"'+(VIEW===v?' aria-current="true"':'')+'>'+VIEW_NAMES[v]+'</button>';}).join(''):'')+
+    '</div>';
 }
-(function(){
-  var lines = [];
-  if (USER) {
-    lines.push('Name: ' + [USER.first_name, USER.last_name].filter(Boolean).join(' '));
-    if (USER.username) lines.push('Username: @' + USER.username);
-    lines.push('Telegram id: ' + USER.id);
-    if (USER.language_code) lines.push('Language: ' + USER.language_code);
-    set('id','✅', USER.first_name + ' #' + USER.id);
-  } else {
-    lines.push(TG && TG.platform && TG.platform!=='unknown' ? 'Inside Telegram but no user data.' : 'Not opened inside Telegram (no user data). Open it from the bot button.');
-    set('id','❌', 'no user');
+function bindTop(){
+  each('[data-view]',function(b){b.onclick=function(){go(b.dataset.view);};});
+}
+function go(v){ VIEW=v; app.className=(v==='dashboard'||v==='inbox'?'wide':''); if(v==='check') startCheck(); else if(v==='inbox') loadInbox(); else loadDash(); }
+
+function screen(h){ foot.hidden=true; app.className=''; app.innerHTML='<div class="card" style="max-width:380px;width:100%;margin:40px auto"><h1>Daily room check</h1><p class="muted">Angkor Village Hotel</p>'+h+'</div>'; }
+function askPin(text){
+  screen('<p>First time here: type your PIN once. After that, Telegram knows it is you.</p>'+
+    '<div><label for="pin">Your PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div>'+
+    (text?'<p class="err" role="alert">'+esc(text)+'</p>':'')+'<button class="primary" id="go">Link my Telegram</button>');
+  var i=$('pin'); i.focus();
+  function doIt(){ if(!i.value.trim()){i.focus();return;} var b=$('go'); b.disabled=true; b.textContent='Checking…';
+    call('linkTelegram',i.value.trim()).then(function(){ login(); })
+    .catch(function(e){ askPin(/Wrong PIN/.test(msg(e))?'Wrong PIN. Try again.':msg(e)); }); }
+  $('go').onclick=doIt; i.onkeydown=function(e){if(e.key==='Enter')doIt();};
+}
+function login(){
+  if(!INIT){ screen('<p class="err">Open this app from the hotel bot in Telegram.</p>'); return; }
+  app.innerHTML='<p class="muted">Loading…</p>';
+  call('login',PIN).then(function(me){ ME=me; PRECFG=me.cfg||null; delete me.cfg; go(me.views[0]); })
+  .catch(function(e){ var m=msg(e);
+    if(m==='NOT_LINKED') askPin();
+    else screen('<p class="err" role="alert">'+esc(m.replace(/^SESSION_OLD: /,''))+'</p><button class="primary" id="retry">Try again</button>'), $('retry').onclick=login; });
+}
+
+/* ---------- camera inside the page (Telegram on Android opens the gallery for <input capture>) ----------
+   snap(cb): shows the camera, one tap takes the photo, cb(full, thumb). Falls back to the file picker. */
+function snap(cb){
+  function fallback(){ var f=document.createElement('input'); f.type='file'; f.accept='image/*'; f.setAttribute('capture','environment');
+    f.onchange=function(){ if(f.files[0]) shrink(f.files[0],function(d,t){ if(d) cb(d,t); }); }; f.click(); }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ fallback(); return; }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(st){
+    var z=document.createElement('div'); z.className='cam';
+    z.innerHTML='<video playsinline autoplay muted></video><div class="cb"><button class="cx">Cancel</button><button class="shot" aria-label="Take photo"></button><span style="min-width:90px"></span></div>';
+    document.body.appendChild(z);
+    var v=z.querySelector('video'); v.srcObject=st;
+    function stop(){ st.getTracks().forEach(function(t){t.stop();}); z.remove(); }
+    z.querySelector('.cx').onclick=stop;
+    z.querySelector('.shot').onclick=function(){ if(!v.videoWidth) return;
+      var img={width:v.videoWidth,height:v.videoHeight}, c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
+      c.getContext('2d').drawImage(v,0,0); stop(); cb(scaled(c,1024,0.6),scaled(c,200,0.6)); };
+  }).catch(function(){ fallback(); });
+}
+
+/* ---------- voice notes ----------
+   recVoice(btn, done): tap to record, tap again to stop (max 60 s). done({d: dataURL, type, secs}). */
+var REC=null;
+function voiceType(){ var t=['audio/mp4','audio/webm;codecs=opus','audio/webm'];
+  for(var i=0;i<t.length;i++) if(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t[i])) return t[i]; return ''; }
+function recVoice(btn,done){
+  if(REC){ REC.stop(); return; }
+  if(!navigator.mediaDevices||!window.MediaRecorder){ toast('This phone cannot record here.'); return; }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    var ty=voiceType(), o={audioBitsPerSecond:48000}, ch=[], t0=Date.now(), tick; if(ty) o.mimeType=ty;
+    var r; try{ r=new MediaRecorder(st,o); }catch(e){ r=new MediaRecorder(st); }
+    REC=r; r.ondataavailable=function(e){ if(e.data&&e.data.size) ch.push(e.data); };
+    r.onstop=function(){ clearInterval(tick); st.getTracks().forEach(function(t){t.stop();}); REC=null;
+      var b=new Blob(ch,{type:r.mimeType||'audio/mp4'}), secs=Math.max(1,Math.round((Date.now()-t0)/1000));
+      var f=new FileReader(); f.onload=function(){ done({d:f.result,type:b.type,secs:secs,u:''}); }; f.readAsDataURL(b); };
+    r.start(); btn.classList.add('on');
+    tick=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); btn.textContent='⏹ Stop '+s+' s'; if(s>=60) r.stop(); },250);
+    btn.textContent='⏹ Stop 0 s';
+  }).catch(function(e){ toast('Microphone refused ('+((e&&e.name)||'error')+'). Allow it for Telegram in the phone settings.'); });
+}
+function b64(d){ return d.split(',')[1]; }
+
+/* Make photos smaller on the phone before upload: max 1024px, JPEG 0.6 (about 100-150 KB),
+   plus a tiny preview for the screen. */
+function scaled(img,m,q){ var k=Math.min(1,m/Math.max(img.width,img.height)), c=document.createElement('canvas');
+  c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q); }
+function shrink(file,cb){
+  var img=new Image(), url=URL.createObjectURL(file);
+  img.onload=function(){ var full=scaled(img,1024,0.6), thumb=scaled(img,200,0.6); URL.revokeObjectURL(url); cb(full,thumb); };
+  img.onerror=function(){ URL.revokeObjectURL(url); cb(null); };
+  img.src=url;
+}
+/* Photos upload one by one in the background as soon as they are taken,
+   so "Submit" only has to send the answers. p = {t: preview, d: photo not yet sent, u: Drive link} */
+var UPQ=[], UPBUSY=false;
+function pic(p){ return typeof p==='string'?{t:p,d:p,u:''}:p; }
+function queueUpload(p){ if(UPQ.indexOf(p)<0) UPQ.push(p); pump(); }
+function pump(){
+  if(UPBUSY||!UPQ.length) return;
+  var p=UPQ[0]; if(p.u||!p.d){ UPQ.shift(); pump(); return; }
+  UPBUSY=true;
+  call('uploadPhoto',PIN,p.d.split(',')[1],p.n||(stampNow()+'.jpg'))
+    .then(function(u){ p.u=u; p.d=null; saveDraft(); },function(){ p.fail=1; })
+    .then(function(){ UPQ.shift(); UPBUSY=false; pump(); });
+}
+function waitUploads(){ return new Promise(function(res){ (function w(){ if(UPBUSY) setTimeout(w,300); else res(); })(); }); }
+function stampNow(){var n=new Date(),p=function(x){return ('0'+x).slice(-2);};return n.getFullYear()+p(n.getMonth()+1)+p(n.getDate())+p(n.getHours())+p(n.getMinutes());}
+
+/* ---------- daily check ---------- */
+var TYPES={
+  'OK / Not OK':[{v:'OK',c:'g'},{v:'Not OK',c:'n',lvl:1},{v:'N/A',c:'x'}],
+  'Yes / No':[{v:'Yes',c:'g'},{v:'No',c:'n',lvl:1},{v:'N/A',c:'x'}],
+  'Condition':[{v:'Good',c:'g'},{v:'Fix',c:'a',lvl:1},{v:'Serious',c:'n',lvl:2},{v:'N/A',c:'x'}],
+  'Pass / Fail':[{v:'Pass',c:'g'},{v:'Fail',c:'n',lvl:1},{v:'N/A',c:'x'}]
+};
+var CFG=null, QS=[], AREAS=[], S=null, PRECFG=null;
+function draftKey(){return 'avh-daily-draft-'+ME.name;}
+function saveDraft(){try{localStorage.setItem(draftKey(),JSON.stringify(S));}catch(e){}}
+function loadDraft(){try{var d=JSON.parse(localStorage.getItem(draftKey())||'null');
+  if(d&&d.answers) Object.keys(d.answers).forEach(function(k){ d.answers[k].photos=(d.answers[k].photos||[]).map(pic); });
+  return d;}catch(e){return null;}}
+function clearDraft(){try{localStorage.removeItem(draftKey());}catch(e){}}
+function newState(room){return {step:room?'area':'start',area:0,room:room||'',roomStatus:'',notes:'',answers:{},day:CFG?CFG.today:''};}
+function ans(id){ if(!S.answers[id]) S.answers[id]={v:'',comment:'',raise:false,photos:[]}; return S.answers[id]; }
+function opts(q){return TYPES[q.type]||TYPES['OK / Not OK'];}
+function lvl(q){ var a=S.answers[q.id]; if(!a||!a.v) return 0; var o=opts(q).filter(function(o){return o.v===a.v;})[0]; return o&&o.lvl?o.lvl:0; }
+/* sev(q) = this answer is an issue (no Minor/Major any more). */
+function sev(q){ return lvl(q)?'Issue':''; }
+function photoNeeded(q){ return !!sev(q) && q.photoRule!=='No'; }
+function valid(q){ var a=S.answers[q.id]; if(!a||!a.v) return false; return !(photoNeeded(q)&&!a.photos.length); }
+/* Questions for one room: "Applies to" = All, or the room's checklist (Garden View / Water View) */
+function setupRoom(room){
+  var r=CFG.rooms.filter(function(x){return x.id===room;})[0]||{};
+  QS=CFG.questions.filter(function(q){return !q.appliesTo||q.appliesTo==='All'||q.appliesTo===r.checklist;});
+  AREAS=[]; QS.forEach(function(q){ if(AREAS.indexOf(q.area)<0) AREAS.push(q.area); });
+}
+function roomKind(){ var r=CFG.rooms.filter(function(x){return x.id===S.room;})[0]; return r&&r.checklist?' · '+esc(r.checklist):''; }
+function areaQs(i){ return QS.filter(function(q){return q.area===AREAS[i];}); }
+
+function startCheck(){
+  foot.hidden=true;
+  app.innerHTML=topBar()+'<p class="muted">Loading the checklist…</p>'; bindTop();
+  var got=PRECFG?Promise.resolve(PRECFG):call('getCheckConfig',PIN); PRECFG=null;
+  got.then(function(cfg){
+    CFG=cfg; QS=[]; AREAS=[];
+    S=newState(); renderCheck();
+  }).catch(function(e){ app.innerHTML=topBar()+'<p class="err">Could not load the checklist: '+esc(msg(e))+'. Check the connection and reload.</p>'; bindTop(); });
+}
+
+function renderCheck(keep){
+  var y=window.scrollY; foot.hidden=true; footin.innerHTML='';
+  if(S.step==='start') renderStart();
+  else if(S.step==='area') renderArea();
+  else if(S.step==='review') renderReview();
+  else renderDone();
+  window.scrollTo(0,keep?y:0);
+  if(S.focus&&S.step==='area'){ var el=$('it-'+S.focus); S.focus=null; if(el) el.scrollIntoView({block:'center'}); }
+}
+
+function renderStart(){
+  if(!CFG.questions.length){ app.innerHTML=topBar()+'<div class="card"><h1>No checklist yet</h1><p class="muted">There are no active questions for '+esc(CFG.role)+' in the Questions tab.</p></div>'; bindTop(); return; }
+  var d=loadDraft(), resume=d&&d.room&&d.day===CFG.today&&(d.step==='area'||d.step==='review');
+  var done=Object.keys(CFG.doneToday).length;
+  app.innerHTML=topBar()+
+    '<div><h1>'+esc(CFG.role)+' check</h1><p class="muted">'+esc(CFG.today)+' · '+done+' of '+CFG.rooms.length+' rooms checked today</p></div>'+
+    (resume?'<div class="card"><strong>Unfinished check: room '+esc(d.room)+'</strong><div class="row"><button class="primary" id="resume">Continue</button><button id="discard">Discard</button></div></div>':'')+
+    '<div class="card"><label>Choose a room</label><div class="rgrid">'+CFG.rooms.map(function(r){
+      var t=CFG.doneToday[r.id], cls=t?(t.issues?'iss':'done'):'';
+      return '<button class="'+cls+'" data-room="'+esc(r.id)+'" title="'+esc(r.type)+'">'+esc(r.id)+'<small>'+(t?(t.issues?t.issues+' issue'+(t.issues>1?'s':''):'✓ '+esc(t.time)):'&nbsp;')+'</small></button>';
+    }).join('')+'</div>'+
+    '<div class="legend"><span><i style="background:var(--okbg)"></i>Checked, OK</span><span><i style="background:var(--warnbg)"></i>Checked, issues</span></div></div>';
+  bindTop();
+  each('[data-room]',function(b){b.onclick=function(){
+    var r=b.dataset.room, open=function(){ setupRoom(r); S=newState(r); saveDraft(); renderCheck(); };
+    if(CFG.doneToday[r]) ask('Room '+r+' was already checked today ('+CFG.doneToday[r].time+'). Check it again?','Check again').then(function(ok){ if(ok) open(); });
+    else open();
+  };});
+  if(resume){ $('resume').onclick=function(){ setupRoom(d.room); S=d; if(S.area>=AREAS.length) S.area=AREAS.length-1; renderCheck(); };
+    $('discard').onclick=function(){ clearDraft(); renderCheck(); }; }
+}
+
+function navHtml(cur){
+  return '<nav class="nav" aria-label="Areas">'+AREAS.map(function(a,i){
+    var qs=areaQs(i), d=qs.filter(valid).length;
+    return '<button class="'+(d===qs.length?'full':'')+'" data-nav="'+i+'"'+(i===cur?' aria-current="true"':'')+'>'+esc(a)+'<small>'+d+'/'+qs.length+'</small></button>';
+  }).join('')+'<button data-nav="review"'+(cur==='review'?' aria-current="true"':'')+'>Review<small>&nbsp;</small></button></nav>';
+}
+function bindNav(){
+  each('[data-nav]',function(b){b.onclick=function(){ if(b.dataset.nav==='review') S.step='review'; else { S.step='area'; S.area=+b.dataset.nav; } saveDraft(); renderCheck(); };});
+  var c=document.querySelector('.nav [aria-current=true]'); if(c) c.scrollIntoView({block:'nearest',inline:'center'});
+}
+
+function itemHtml(q){
+  var a=ans(q.id), o=opts(q), s=sev(q);
+  var h='<div class="item" id="it-'+esc(q.id)+'"><div class="t">'+esc(q.text)+'</div>'+
+    (q.details?'<details class="more"><summary>What to check</summary><p>'+esc(q.details)+'</p></details>':'')+
+    '<div class="opts" style="grid-template-columns:repeat('+o.length+',1fr)">'+
+    o.map(function(x){return '<button class="'+x.c+'" data-q="'+esc(q.id)+'" data-v="'+esc(x.v)+'" aria-pressed="'+(a.v===x.v)+'">'+esc(x.v)+'</button>';}).join('')+'</div>';
+  if(s){
+    h+='<div class="detail">'+
+      '<textarea data-c="'+esc(q.id)+'" placeholder="What is the problem?">'+esc(a.comment)+'</textarea>'+
+      (a.photos.length?'<div class="photos">'+a.photos.map(function(p,k){return '<figure><img src="'+pic(p).t+'" alt="Photo"><button data-del="'+esc(q.id)+'" data-k="'+k+'" aria-label="Remove photo">✕</button></figure>';}).join('')+'</div>':'')+
+      '<button class="file" data-p="'+esc(q.id)+'">📷 '+(a.photos.length?'Add another photo':'Take a photo')+(photoNeeded(q)&&!a.photos.length?' <span class="req">&nbsp;required</span>':'')+'</button>'+
+      '<div class="voice">'+(a.voice?'<audio controls src="'+a.voice.d+'"></audio><button data-vdel="'+esc(q.id)+'" aria-label="Delete voice note">✕</button>'
+        :'<button class="rec" data-vrec="'+esc(q.id)+'">🎤 Voice note</button>')+'</div>'+
+    '</div>';
   }
-  lines.push('Telegram app: ' + (TG ? (TG.platform + ' · v' + TG.version) : 'none'));
-  lines.push('Signed login data: ' + (INIT ? 'yes (' + INIT.length + ' chars)' : 'no'));
-  $('who').innerHTML = lines.map(function(l){ return '<div></div>'; }).join('');
-  var d = $('who').children; for (var i=0;i<lines.length;i++) d[i].textContent = lines[i];
-})();
+  return h+'</div>';
+}
 
-/* ---------- 2. Voice ---------- */
-var rec=null, stream=null, chunks=[], t0=0, tick=null, vblob=null, vsecs=0;
-function pickType(){
-  var t=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];
-  for (var i=0;i<t.length;i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t[i])) return t[i];
-  return '';
+function renderArea(){
+  var qs=areaQs(S.area), n=AREAS.length, tot=QS.filter(valid).length;
+  var open=qs.filter(function(q){return !ans(q.id).v;}).length;
+  app.innerHTML=topBar()+navHtml(S.area)+
+    '<div class="bar"><span class="muted">Room '+esc(S.room)+roomKind()+'</span><span class="muted">'+tot+' / '+QS.length+' points</span></div>'+
+    '<div class="progress"><i style="width:'+(tot/QS.length*100)+'%"></i></div>'+
+    '<h2>'+esc(AREAS[S.area])+'</h2>'+
+    (open?'<button id="allok">Mark the '+open+' unanswered as OK</button>':'')+
+    qs.map(itemHtml).join('')+'<p class="err" id="err" role="alert"></p>';
+  foot.hidden=false;
+  footin.innerHTML='<button id="prev">'+(S.area===0?'Change room':'Back')+'</button><button class="primary" id="next">'+(S.back||S.area===n-1?'Review':'Next area')+'</button>';
+  bindTop(); bindNav(); bindItems();
+  var all=$('allok'); if(all) all.onclick=function(){ qs.forEach(function(q){ if(!ans(q.id).v) ans(q.id).v=opts(q)[0].v; }); saveDraft(); renderCheck(true); };
+  $('prev').onclick=function(){
+    if(S.area>0){ S.area--; saveDraft(); renderCheck(); return; }
+    ask('Leave room '+S.room+'? The answers for this room will be lost.','Leave').then(function(ok){ if(ok){ clearDraft(); S=newState(); renderCheck(); } });
+  };
+  $('next').onclick=function(){
+    var bad=qs.filter(function(q){return !valid(q);});
+    if(bad.length){ bad.forEach(function(q){var el=$('it-'+q.id); if(el) el.classList.add('missing');});
+      $('err').textContent=bad.length+' point(s) still need an answer or a photo.'; $('it-'+bad[0].id).scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    if(S.back||S.area===n-1){ S.step='review'; S.back=false; } else S.area++;
+    saveDraft(); renderCheck();
+  };
 }
-function vstart(){
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('vmsg','❌ This view has no microphone API (getUserMedia missing).','bad'); set('voice','❌','no getUserMedia'); return; }
-  if (!window.MediaRecorder) { msg('vmsg','❌ This view cannot record (MediaRecorder missing).','bad'); set('voice','❌','no MediaRecorder'); return; }
-  msg('vmsg','Allow the microphone if the phone asks…');
-  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
-    stream=s; chunks=[];
-    var type=pickType(), opt={audioBitsPerSecond:48000}; if (type) opt.mimeType=type;
-    try { rec=new MediaRecorder(s,opt); } catch(e){ rec=new MediaRecorder(s); }
-    rec.ondataavailable=function(e){ if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop=vstopped;
-    rec.start(); t0=Date.now();
-    $('vrec').textContent='⏹ Stop'; $('vplay').classList.add('hide');
-    tick=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); msg('vmsg','🔴 Recording… '+s+' s (max 60)'); if (s>=60) rec.stop(); },250);
-  }).catch(function(err){
-    var n=(err && err.name) || 'error';
-    msg('vmsg','❌ Microphone refused: '+n+(err && err.message ? ' – '+err.message : ''),'bad');
-    set('voice','❌', n);
-  });
-}
-function vstopped(){
-  clearInterval(tick);
-  stream.getTracks().forEach(function(t){ t.stop(); });
-  vsecs=Math.max(1,Math.round((Date.now()-t0)/1000));
-  vblob=new Blob(chunks,{type:rec.mimeType||'audio/mp4'});
-  $('vplay').src=URL.createObjectURL(vblob); $('vplay').classList.remove('hide');
-  $('vrec').textContent='🎤 Record again';
-  if (vblob.size > 1000) { msg('vmsg','✅ Recorded '+vsecs+' s · '+Math.round(vblob.size/1024)+' KB ('+vblob.type+'). Play it to check you hear your voice.','ok'); set('voice','✅', vsecs+'s '+vblob.type); }
-  else { msg('vmsg','❌ Recording is empty.','bad'); set('voice','❌','empty'); }
-  updSend();
-}
-$('vrec').onclick=function(){ if (rec && rec.state==='recording') rec.stop(); else vstart(); };
 
-/* ---------- 3. Photo (camera inside the page, saved on capture, no drawing) ---------- */
-var pdata=null, PHOTO_HOW='', lstream=null;
-function lstop(){ if (lstream) lstream.getTracks().forEach(function(t){ t.stop(); }); lstream=null; $('livebox').classList.add('hide'); }
-function keep(src, w, h, how){
-  var k=Math.min(1,1280/Math.max(w,h)), c=document.createElement('canvas');
-  c.width=Math.round(w*k); c.height=Math.round(h*k); c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  pdata=c.toDataURL('image/jpeg',0.8); PHOTO_HOW=how;
-  var kb=Math.round(pdata.length*3/4/1024);
-  $('pview').src=pdata; $('pview').classList.remove('hide'); $('plive').textContent='📷 Retake';
-  msg('pmsg','✅ Photo saved · '+kb+' KB.','ok'); set('photo','✅', how+', '+kb+'KB');
-  updSend();
+function bindItems(){
+  each('[data-v]',function(b){b.onclick=function(){ var a=ans(b.dataset.q); a.v=b.dataset.v; var q=QS.filter(function(x){return x.id===b.dataset.q;})[0]; if(!lvl(q)) a.raise=false; saveDraft(); renderCheck(true); };});
+  each('[data-c]',function(t){t.oninput=function(){ ans(t.dataset.c).comment=t.value; saveDraft(); };});
+  each('[data-del]',function(b){b.onclick=function(){ var gone=ans(b.dataset.del).photos.splice(+b.dataset.k,1)[0], i=UPQ.indexOf(gone);
+    if(i>0) UPQ.splice(i,1); saveDraft(); renderCheck(true); };});
+  each('[data-p]',function(b){b.onclick=function(){
+    var qid=b.dataset.p, a=ans(qid);
+    snap(function(d,t){ var p={t:t,d:d,u:'',n:stampNow()+'_room'+S.room+'_'+qid+'_'+Math.random().toString(36).slice(2,6)+'.jpg'};
+      a.photos.push(p); queueUpload(p); saveDraft(); renderCheck(true); });
+  };});
+  each('[data-vrec]',function(b){b.onclick=function(){ var a=ans(b.dataset.vrec);
+    recVoice(b,function(v){ a.voice=v; saveDraft(); renderCheck(true); }); };});
+  each('[data-vdel]',function(b){b.onclick=function(){ ans(b.dataset.vdel).voice=null; saveDraft(); renderCheck(true); };});
 }
-$('plive').onclick=function(){
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('pmsg','❌ No camera in this view. Use From library.','bad'); set('photo','❌','no camera API'); return; }
-  msg('pmsg','Allow the camera if the phone asks…');
-  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(s){
-    lstream=s; $('live').srcObject=s; $('livebox').classList.remove('hide'); $('pview').classList.add('hide');
-    msg('pmsg','Point at the room and tap ⬤ Take photo.');
-  }).catch(function(err){ var n=(err&&err.name)||'error'; msg('pmsg','❌ Camera refused: '+n+'. Use From library.','bad'); set('photo','❌','camera '+n); });
-};
-$('lcancel').onclick=function(){ lstop(); msg('pmsg','Tap Camera, point at the room, tap ⬤. The photo is saved at once.'); if (pdata) $('pview').classList.remove('hide'); };
-$('lshot').onclick=function(){ var v=$('live'); if (!v.videoWidth) return; keep(v, v.videoWidth, v.videoHeight, 'camera'); lstop(); };
-$('plib').onclick=function(){ $('flib').value=''; $('flib').click(); };
-$('flib').onchange=function(e){
-  var f=e.target.files && e.target.files[0]; if (!f) return;
-  var img=new Image();
-  img.onload=function(){ keep(img, img.naturalWidth, img.naturalHeight, 'library'); URL.revokeObjectURL(img.src); };
-  img.onerror=function(){ msg('pmsg','❌ Could not open this photo.','bad'); set('photo','❌','cannot open'); };
-  img.src=URL.createObjectURL(f);
-};
 
-/* ---------- 4. Upload and get back ---------- */
-function updSend(){ $('send').disabled = !(vblob || pdata); }
-var TEST_ID = 'mini_' + (USER ? USER.id : 'anon') + '_' + Date.now().toString(36);
-function post(kind, data, type, secs){
-  return fetch(ENDPOINT,{method:'POST',body:JSON.stringify({
-    id: TEST_ID+'_'+kind, kind:kind, data:data, type:type, secs:secs||0,
-    who: USER ? (USER.first_name+' #'+USER.id) : '', initData: INIT
-  })}).then(function(r){ return r.json(); }).then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || 'not saved'); });
+function renderReview(){
+  var miss=QS.filter(function(q){return !valid(q);});
+  var issues=QS.filter(function(q){return sev(q);});
+  var c={ok:0,iss:0,na:0};
+  QS.forEach(function(q){ var a=S.answers[q.id]; if(!a||!a.v) return; if(a.v==='N/A') c.na++; else if(sev(q)) c.iss++; else c.ok++; });
+  if(!S.roomStatus) S.roomStatus=issues.length?'':'Ready';
+  var RS=['Ready','Ready after fix','Not ready'];
+  app.innerHTML=topBar()+navHtml('review')+
+    '<div><h1>Room '+esc(S.room)+'</h1><p class="muted">'+esc(CFG.role)+' check'+roomKind()+' · '+esc(CFG.today)+'</p></div>'+
+    (miss.length?'<div class="banner bad"><b>'+miss.length+' point'+(miss.length>1?'s':'')+' to complete before sending</b>'+
+      miss.slice(0,8).map(function(q){return '<div style="margin-top:6px"><button class="link" style="border:0;background:none;color:var(--accent);padding:2px 0;text-decoration:underline" data-fix="'+esc(q.id)+'">'+esc(q.area)+' · '+esc(q.text)+'</button></div>';}).join('')+'</div>'
+      :'<div class="banner ok"><b>All '+QS.length+' points done.</b></div>')+
+    '<div class="kgrid"><div><b>'+c.ok+'</b><span>OK</span></div><div><b style="color:var(--bad)">'+c.iss+'</b><span>Issues</span></div><div><b>'+c.na+'</b><span>N/A</span></div></div>'+
+    '<div class="card"><h2>Issues ('+issues.length+')</h2>'+(issues.length?issues.map(function(q){ var a=ans(q.id);
+      return '<div style="border-left:4px solid var(--bad);padding-left:10px"><span class="meta">'+esc(q.area)+'</span><div><b style="font-weight:600">'+esc(q.text)+'</b></div>'+
+        (a.comment?'<div class="meta">'+esc(a.comment)+'</div>':'')+(a.voice?'<div class="meta">🎤 Voice note '+a.voice.secs+' s</div>':'')+(a.photos.length?'<div class="photos">'+a.photos.map(function(p){return '<img src="'+pic(p).t+'" alt="Photo">';}).join('')+'</div>':'')+
+        '<button style="border:0;background:none;color:var(--accent);padding:4px 0;text-decoration:underline" data-fix="'+esc(q.id)+'">Edit</button></div>';
+    }).join(''):'<p class="muted">No issues found.</p>')+'</div>'+
+    '<div class="card"><label>Room status</label><div class="seg">'+RS.map(function(r){return '<button data-rs="'+r+'" aria-pressed="'+(S.roomStatus===r)+'">'+r+'</button>';}).join('')+'</div>'+
+    '<div><label for="notes">Notes (optional)</label><textarea id="notes">'+esc(S.notes)+'</textarea></div></div>'+
+    '<p class="err" id="err" role="alert"></p>';
+  foot.hidden=false;
+  footin.innerHTML='<button id="back">Back</button><button class="primary" id="send">Submit check</button>';
+  bindTop(); bindNav();
+  each('[data-fix]',function(b){b.onclick=function(){ var q=QS.filter(function(x){return x.id===b.dataset.fix;})[0]; S.step='area'; S.area=AREAS.indexOf(q.area); S.focus=q.id; S.back=true; saveDraft(); renderCheck(); };});
+  each('[data-rs]',function(b){b.onclick=function(){ S.roomStatus=b.dataset.rs; saveDraft(); renderCheck(true); };});
+  $('notes').oninput=function(e){ S.notes=e.target.value; saveDraft(); };
+  $('back').onclick=function(){ S.step='area'; S.area=AREAS.length-1; saveDraft(); renderCheck(); };
+  $('send').onclick=function(){
+    if(miss.length){ $('err').textContent='Complete the points above first.'; window.scrollTo(0,0); return; }
+    if(!S.roomStatus){ $('err').textContent='Choose the room status first.'; return; }
+    submitCheck();
+  };
 }
-function getBack(kind){
-  return fetch(ENDPOINT+'?get='+encodeURIComponent(TEST_ID+'_'+kind)).then(function(r){ return r.json(); })
-    .then(function(r){ if (!r || !r.ok) throw new Error((r && r.error) || 'not found'); return r.item; });
-}
-function toDataUrl(blob){ return new Promise(function(ok){ var f=new FileReader(); f.onload=function(){ ok(f.result); }; f.readAsDataURL(blob); }); }
-$('send').onclick=function(){
-  $('send').disabled=true; $('back').innerHTML=''; msg('umsg','Sending…');
-  var t=Date.now(), jobs=[];
-  if (vblob) jobs.push(toDataUrl(vblob).then(function(d){ return post('voice',d,vblob.type,vsecs); }).then(function(){ return getBack('voice'); }).then(function(it){
-    var a=document.createElement('audio'); a.controls=true; a.src=it.data; $('back').appendChild(document.createTextNode('Voice back from server ('+it.kb+' KB, '+it.at+'):')); $('back').appendChild(a);
-  }));
-  if (pdata) jobs.push(post('photo',pdata,'image/jpeg').then(function(){ return getBack('photo'); }).then(function(it){
-    var d=document.createElement('div'); d.textContent='Photo back from server ('+it.kb+' KB, sent by '+(it.who||'?')+'):';
-    var im=document.createElement('img'); im.src=it.data; $('back').appendChild(d); $('back').appendChild(im);
-  }));
-  Promise.all(jobs).then(function(){
-    var s=((Date.now()-t)/1000).toFixed(1);
-    msg('umsg','✅ Sent and received back in '+s+' s. Check the voice plays and the photo shows your drawing.','ok');
-    set('upload','✅', s+'s'); $('send').disabled=false;
+
+function submitCheck(){
+  var all=[]; QS.forEach(function(q){ if(sev(q)) ans(q.id).photos=ans(q.id).photos.map(function(p){ p=pic(p); all.push(p); return p; }); });
+  foot.hidden=true;
+  app.innerHTML='<h1>Sending…</h1><p class="muted" id="st">Preparing</p><div class="progress"><i id="bar" style="width:0%"></i></div><p class="muted">Keep this page open until it says saved.</p>';
+  function prog(){ var n=all.filter(function(p){return p.u;}).length;
+    $('st').textContent=n<all.length?'Sending photos: '+n+' of '+all.length+' done':'Saving answers';
+    $('bar').style.width=((n+0.5)/(all.length+1)*100)+'%'; }
+  prog();
+  var tick=setInterval(prog,500);
+  waitUploads().then(function(){
+    UPQ=[];
+    var chain=Promise.resolve();
+    all.forEach(function(p){ if(!p.u) chain=chain.then(function(){
+      return call('uploadPhoto',PIN,p.d.split(',')[1],p.n||(stampNow()+'_room'+S.room+'.jpg')).then(function(u){ p.u=u; p.d=null; saveDraft(); prog(); });
+    }); });
+    QS.forEach(function(q){ var a=ans(q.id); if(sev(q)&&a.voice&&!a.voice.u) chain=chain.then(function(){
+      $('st').textContent='Sending voice notes';
+      return call('uploadVoice',PIN,b64(a.voice.d),a.voice.type,stampNow()+'_room'+S.room+'_'+q.id+'_voice').then(function(u){ a.voice.u=u; saveDraft(); });
+    }); });
+    return chain;
+  }).then(function(){
+    clearInterval(tick); prog();
+    return call('submitCheck',PIN,{room:S.room,roomStatus:S.roomStatus,notes:S.notes,answers:QS.map(function(q){ var a=ans(q.id);
+      return {qid:q.id,v:a.v,comment:sev(q)?a.comment:'',raise:false,photos:sev(q)?a.photos.map(function(p){return pic(p).u;}).filter(String):[],voice:sev(q)&&a.voice?a.voice.u:''}; })});
+  }).then(function(r){
+    clearDraft(); CFG.doneToday[S.room]={issues:r.issues,time:'now'}; S={step:'done',room:S.room,result:r}; renderCheck();
   }).catch(function(e){
-    msg('umsg','❌ '+(e.message||e)+'. Check the Wi-Fi and tap Send again.','bad');
-    set('upload','❌', String(e.message||e)); $('send').disabled=false;
+    clearInterval(tick); S.step='review'; saveDraft(); renderCheck();
+    $('err').textContent='Could not send ('+msg(e)+'). Your answers are kept on this phone. Check the Wi-Fi and tap Submit again.';
   });
-};
-
-/* ---------- Summary ---------- */
-function summary(){
-  var ua=navigator.userAgent;
-  var dev=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':'other';
-  $('summary').textContent =
-    'Phone: '+dev+' · Telegram '+(TG?TG.platform+' v'+TG.version:'—')+'\n'+
-    '1 Identity: '+R.id+' '+(NOTE.id||'')+'\n'+
-    '2 Voice:    '+R.voice+' '+(NOTE.voice||'')+'\n'+
-    '3 Photo:    '+R.photo+' '+(NOTE.photo||'')+'\n'+
-    '4 Upload:   '+R.upload+' '+(NOTE.upload||'')+'\n'+
-    ua;
 }
-summary();
+
+function renderDone(){
+  var r=S.result||{};
+  app.innerHTML=topBar()+'<div class="card center"><h1>Check saved</h1><p class="muted">Room '+esc(S.room)+' · '+(r.issues?r.issues+' issue'+(r.issues>1?'s':'')+' reported':'no issues')+'</p>'+
+    (r.missed?'<p><span class="tag t-bad">'+r.missed+' missed by Housekeeping Dept</span></p>':'')+
+    '<button class="primary" id="again">Check another room</button></div>';
+  bindTop(); $('again').onclick=function(){ S=newState(); renderCheck(); };
+}
+
+/* ---------- issue cards (inbox and dashboard) ---------- */
+var ISS=[], PH={}, PHF={}, VO={}, FORM=null, BUSY={};
+function statusTag(i){
+  if(i.status==='Closed') return '<span class="tag t-ok">Closed</span>';
+  if(i.status==='Fixed') return '<span class="tag t-info">Fixed · to verify</span>';
+  if(i.status==='In progress') return '<span class="tag t-warn">In progress</span>';
+  return '<span class="tag t-bad">Open</span>';
+}
+function ageText(i){
+  if(i.status==='Closed'||!i.created) return '';
+  var p=i.created.split(/[- :]/), t=new Date(+p[0],+p[1]-1,+p[2],+p[3]||0,+p[4]||0), h=Math.floor((Date.now()-t)/3600000);
+  var s=h<1?'just now':(h<24?h+' h':Math.floor(h/24)+' day'+(h>=48?'s':''));
+  return '<span class="'+(h>=24?'s-bad':'meta')+'" style="font-size:13px;font-weight:'+(h>=24?600:400)+'">open '+s+'</span>';
+}
+function picsHtml(i){
+  var all=i.photos.map(function(id){return {id:id,cap:'Before'};}).concat(i.after.map(function(id){return {id:id,cap:'After'};}));
+  if(!all.length) return '';
+  var loaded=all.every(function(p){return p.id in PH;});
+  if(!loaded) return '<button data-pics="'+esc(i.id)+'">Show photos ('+all.length+')</button>';
+  return '<div class="pics">'+all.map(function(p){return '<figure><img src="'+PH[p.id]+'" data-id="'+esc(p.id)+'" alt="'+p.cap+' photo, room '+esc(i.room)+'"><figcaption>'+p.cap+'</figcaption></figure>';}).join('')+'</div>';
+}
+function voiceHtml(i){ return (i.voice||[]).map(function(id){ return '<div class="voice">'+(VO[id]?'<audio controls autoplay src="'+VO[id]+'"></audio>':'<button data-voice="'+esc(id)+'">▶️ Play voice note</button>')+'</div>'; }).join(''); }
+function canTeam(i){ return ME.teams.indexOf(i.team)>=0; }
+function cardHtml(i){
+  var mgr=ME.role==='Manager', a='';
+  if(FORM&&FORM.id===i.id){
+    if(FORM.kind==='fix'){
+      a='<div class="form">'+(FORM.photo?'<div class="photos"><img src="'+FORM.photo+'" alt="After photo"></div>':'')+
+        '<button class="file" id="fixph">📷 '+(FORM.photo?'Change after photo':'Take after photo')+(!mgr&&!FORM.photo?' <span class="req">&nbsp;required</span>':'')+'</button>'+
+        '<textarea id="fixc" placeholder="What was done (optional)">'+esc(FORM.comment||'')+'</textarea>'+
+        '<p class="err" id="ferr" role="alert"></p>'+
+        '<div class="actions"><button class="primary" id="fixok">'+(mgr||!i.needsManager?'Fixed, close it':'Fixed, send to manager')+'</button><button id="fcancel">Cancel</button></div></div>';
+    } else {
+      a='<div class="form"><textarea id="fc" placeholder="'+(FORM.kind==='reopen'?'Why is it reopened?':'Comment')+'"></textarea><p class="err" id="ferr" role="alert"></p>'+
+        '<div class="actions"><button class="primary" id="fok">'+(FORM.kind==='reopen'?'Reopen':'Add comment')+'</button><button id="fcancel">Cancel</button></div></div>';
+    }
+  } else {
+    /* Two buttons only: Pending | Fixed. The current state is highlighted. */
+    var busy=!!BUSY[i.id], pending=i.status==='Open'||i.status==='In progress';
+    var fixedOn=mgr?i.status==='Closed':!pending;          // manager: "Fixed" lit once closed; Fixed-to-verify waits for the tap
+    var canFix=!busy&&(mgr?i.status!=='Closed':(pending&&canTeam(i)));
+    var canPend=!busy&&mgr&&!pending;                      // only the manager sends an issue back
+    a='<div class="seg2" role="group" aria-label="Issue status">'+
+      '<button data-act="pending" data-id="'+esc(i.id)+'" aria-pressed="'+pending+'" class="p"'+(canPend?'':' disabled')+'>Pending</button>'+
+      '<button data-act="fixed" data-id="'+esc(i.id)+'" aria-pressed="'+fixedOn+'" class="f"'+(canFix?'':' disabled')+'>'+(mgr&&i.status==='Fixed'?'Fixed ✓ verify':'Fixed')+'</button></div>';
+  }
+  return '<article class="issue '+esc(i.status)+'" id="is-'+esc(i.id)+'">'+
+    '<div class="bar"><span><b>Room '+esc(i.room)+'</b> · <span class="meta">'+esc(i.area)+'</span></span><span>'+
+      (i.missed?'<span class="tag t-bad">Missed by Housekeeping Dept</span>':'')+'</span></div>'+
+    '<div class="q">'+esc(i.text)+' <span class="meta">('+esc(i.answer)+')</span></div>'+
+    (i.comment?'<div>'+esc(i.comment)+'</div>':'')+voiceHtml(i)+
+    '<div class="meta">Found by '+esc(i.foundBy)+' ('+esc(i.foundRole)+') · '+esc(i.created)+'</div>'+
+    (i.missed&&i.hkStaff?'<div class="meta">Housekeeping Dept check by '+esc(i.hkStaff)+' did not report it</div>':'')+
+    '<div class="bar">'+statusTag(i)+ageText(i)+'</div>'+
+    (i.fixedBy?'<div class="meta">Fixed by '+esc(i.fixedBy)+' · '+esc(i.fixedAt)+'</div>':'')+
+    (i.closedBy?'<div class="meta">Closed by '+esc(i.closedBy)+' · '+esc(i.closedAt)+'</div>':'')+
+    picsHtml(i)+(i.comments?'<div class="comments">'+esc(i.comments)+'</div>':'')+a+'</article>';
+}
+function bindCards(rerender){
+  each('[data-pics]',function(b){b.onclick=function(){
+    var i=ISS.filter(function(x){return x.id===b.dataset.pics;})[0], ids=i.photos.concat(i.after).filter(function(id){return !PH[id];});
+    b.disabled=true; b.textContent='Loading photos…';
+    call('getPhotoThumbs',PIN,ids).then(function(m){ ids.forEach(function(id){ PH[id]=m[id]||''; }); })
+      .then(rerender).catch(function(){ b.disabled=false; b.textContent='Could not load photos. Tap to retry'; });
+  };});
+  each('.pics img',function(img){img.onclick=function(){
+    var id=img.dataset.id, z=document.createElement('div'); z.className='zoom';
+    z.innerHTML='<img src="'+(PHF[id]||img.src)+'" alt="Photo">'+(PHF[id]||!id?'':'<span class="zl">Loading full photo…</span>');
+    z.onclick=function(){z.remove();}; document.body.appendChild(z);
+    if(id&&!PHF[id]) call('getPhotoData',PIN,id).then(function(d){ PHF[id]=d; var im=z.querySelector('img'); if(im) im.src=d; var l=z.querySelector('.zl'); if(l) l.remove(); })
+      .catch(function(){ var l=z.querySelector('.zl'); if(l) l.textContent='Could not load the full photo'; });
+  };});
+  each('[data-act]',function(b){b.onclick=function(){
+    var id=b.dataset.id, act=b.dataset.act, i=ISS.filter(function(x){return x.id===id;})[0], mgr=ME.role==='Manager';
+    if(b.getAttribute('aria-pressed')==='true'&&!(act==='fixed'&&mgr&&i.status==='Fixed')) return;
+    if(act==='fixed'&&!mgr){ FORM={id:id,kind:'fix'}; rerender(); return; }   // team: after photo first
+    if(act==='fixed') ask('Mark room '+i.room+' · '+i.text+' as fixed?','Fixed').then(function(ok){ if(ok) doUpdate(id,'close',{},rerender); });
+    if(act==='pending') ask('Set room '+i.room+' · '+i.text+' back to pending?','Pending').then(function(ok){ if(ok) doUpdate(id,'reopen',{},rerender); });
+  };});
+  var fc=$('fcancel'); if(fc) fc.onclick=function(){ FORM=null; rerender(); };
+  var fph=$('fixph'); if(fph) fph.onclick=function(){ FORM.comment=$('fixc').value; snap(function(d,t){ FORM.photo=d; FORM.thumb=t; rerender(); }); };
+  each('[data-voice]',function(b){b.onclick=function(){ var id=b.dataset.voice; b.disabled=true; b.textContent='Loading…';
+    call('getVoiceData',PIN,id).then(function(d){ VO[id]=d; rerender(); }).catch(function(){ b.disabled=false; b.textContent='Could not load. Tap to retry'; }); };});
+  var fixok=$('fixok'); if(fixok) fixok.onclick=function(){
+    var mgr=ME.role==='Manager', comment=$('fixc').value;
+    if(!mgr&&!FORM.photo){ $('ferr').textContent='Take an after photo first.'; return; }
+    var id=FORM.id, photo=FORM.photo; fixok.disabled=true; fixok.textContent='Saving…';
+    var up=photo?call('uploadPhoto',PIN,photo.split(',')[1],stampNow()+'_after_'+id+'.jpg'):Promise.resolve('');
+    up.then(function(url){ return call('updateIssue',PIN,id,'fix',{photo:url,comment:comment}); })
+      .then(function(r){ if(photo&&r.after[0]){ PH[r.after[0]]=FORM.thumb||photo; PHF[r.after[0]]=photo; } FORM=null; replaceIssue(r); rerender(); })
+      .catch(function(e){ fixok.disabled=false; fixok.textContent='Try again'; $('ferr').textContent='Could not save: '+msg(e); });
+  };
+  var fok=$('fok'); if(fok) fok.onclick=function(){
+    var c=$('fc').value.trim(); if(!c){ $('ferr').textContent='Write a few words first.'; return; }
+    var id=FORM.id, kind=FORM.kind; fok.disabled=true;
+    call('updateIssue',PIN,id,kind,{comment:c}).then(function(r){ FORM=null; replaceIssue(r); rerender(); })
+      .catch(function(e){ fok.disabled=false; $('ferr').textContent='Could not save: '+msg(e); });
+  };
+}
+function replaceIssue(r){ ISS=ISS.map(function(x){return x.id===r.id?r:x;}); }
+function doUpdate(id,act,data,rerender){
+  BUSY[id]=true; rerender();
+  call('updateIssue',PIN,id,act,data).then(function(r){ BUSY[id]=false; replaceIssue(r); rerender(); })
+    .catch(function(e){ BUSY[id]=false; rerender(); toast('Could not save: '+msg(e)); });
+}
+function byPriority(a,b){ return ((b.missed?1:0)-(a.missed?1:0))||(a.created<b.created?-1:1); }
+
+/* ---------- team inbox ---------- */
+function loadInbox(){
+  foot.hidden=true; FORM=null;
+  app.innerHTML=topBar()+'<p class="muted">Loading…</p>'; bindTop();
+  call('getInbox',PIN).then(function(d){ ISS=d.issues;
+    if(LINK_ROOM){ IF.room=LINK_ROOM; IF.tab='open'; IF.team=''; IF.missed=false; LINK_ROOM=''; }
+    renderInbox(); })
+    .catch(function(e){ app.innerHTML=topBar()+'<p class="err">Could not load: '+esc(msg(e))+'</p>'; bindTop(); });
+}
+/* Same issue list as the manager's "All issues", limited to this person's team(s). */
+var IF={tab:'open',team:'',missed:false,room:''};
+function renderInbox(){
+  var cnt={open:0,verify:0,closed:0};
+  ISS.forEach(function(i){ if(i.status==='Fixed') cnt.verify++; else if(i.status==='Closed') cnt.closed++; else cnt.open++; });
+  var tabs=[['open','Open'],['verify','To verify'],['closed','Closed']];
+  var rooms=[]; ISS.forEach(function(i){ if(rooms.indexOf(i.room)<0) rooms.push(i.room); }); rooms.sort();
+  var list=ISS.filter(function(i){
+    if(IF.tab==='open'&&i.status!=='Open'&&i.status!=='In progress') return false;
+    if(IF.tab==='verify'&&i.status!=='Fixed') return false;
+    if(IF.tab==='closed'&&i.status!=='Closed') return false;
+    if(IF.team&&i.team!==IF.team) return false;
+    if(IF.room&&i.room!==IF.room) return false;
+    if(IF.missed&&!i.missed) return false;
+    return true;
+  }).sort(IF.tab==='closed'?function(a,b){return a.closedAt<b.closedAt?1:-1;}:byPriority);
+  var empty={open:'Nothing to fix. Well done.',verify:'Nothing waiting for the manager.',closed:'Nothing closed in the last 30 days.'};
+  app.innerHTML=topBar()+
+    '<div class="card" id="issues"><div class="bar"><h2>Issues</h2><div class="seg">'+
+      tabs.map(function(t){return '<button data-itab="'+t[0]+'" aria-pressed="'+(IF.tab===t[0])+'">'+t[1]+' ('+cnt[t[0]]+')</button>';}).join('')+'</div></div>'+
+      '<div class="seg">'+
+        '<select id="iroom" style="width:auto"><option value="">All rooms</option>'+rooms.map(function(r){return '<option value="'+esc(r)+'"'+(IF.room===r?' selected':'')+'>Room '+esc(r)+'</option>';}).join('')+'</select>'+
+        '<button id="imissed" aria-pressed="'+IF.missed+'">Missed by Housekeeping Dept only</button>'+
+        '<button id="refresh">Refresh</button>'+
+      '</div></div>'+
+    (list.length?'<div class="list">'+list.map(cardHtml).join('')+'</div>':'<div class="card empty">'+empty[IF.tab]+'</div>');
+  bindTop(); bindCards(renderInbox);
+  $('refresh').onclick=loadInbox;
+  each('[data-itab]',function(b){b.onclick=function(){ IF.tab=b.dataset.itab; renderInbox(); };});
+  var it=$('iteam'); if(it) it.onchange=function(e){ IF.team=e.target.value; renderInbox(); };
+  $('iroom').onchange=function(e){ IF.room=e.target.value; renderInbox(); };
+  $('imissed').onclick=function(){ IF.missed=!IF.missed; renderInbox(); };
+}
+
+/* ---------- manager dashboard ---------- */
+var D=null, DF={day:'',days:7,tab:'verify',team:'',room:'',missed:false,byTeam:false,more:window.matchMedia('(min-width:860px)').matches};
+function loadDash(){
+  foot.hidden=true; FORM=null;
+  app.innerHTML=topBar()+'<p class="muted">Loading…</p>'; bindTop();
+  call('getDashboard',PIN,DF.day,DF.days).then(function(d){ D=d; ISS=d.issues; DF.day=d.day;
+    if(!DF.tabSet){ DF.tabSet=true; DF.tab=ISS.some(function(i){return i.status==='Fixed';})?'verify':'open'; }
+    renderDash();
+    if(LINK_ROOM){ var lr=LINK_ROOM; LINK_ROOM=''; openDetails(lr); } })
+    .catch(function(e){ app.innerHTML=topBar()+'<p class="err">Could not load: '+esc(msg(e))+'</p>'; bindTop(); });
+}
+var CMP={'Agree':'t-ok','Missed by HK':'t-bad','Fixed before FO':'t-info','Found by FO only':'t-warn','Both found issues':'t-warn','Waiting for FO':'t-grey','No HK check':'t-warn','Not checked':'t-grey'};
+var RST={'Not ready':'t-bad','Ready after fix':'t-warn'};
+function side(s){ if(!s) return '<span class="s-none">–</span>';
+  return (s.issues?'<span class="s-bad">'+s.issues+' issue'+(s.issues>1?'s':'')+'</span>':'<span class="s-ok">OK</span>')+' <span class="meta">'+esc(s.time)+'</span>'+
+    (RST[s.status]?' <span class="tag '+RST[s.status]+'">'+esc(s.status)+'</span>':''); }
+function dashIssues(){
+  return ISS.filter(function(i){
+    if(DF.tab==='verify'&&i.status!=='Fixed') return false;
+    if(DF.tab==='open'&&i.status!=='Open'&&i.status!=='In progress') return false;
+    if(DF.tab==='closed'&&i.status!=='Closed') return false;
+    if(DF.team&&i.team!==DF.team) return false;
+    if(DF.room&&i.room!==DF.room) return false;
+    if(DF.missed&&!i.missed) return false;
+    if(DF.byTeam&&!/\((team|staff)\)/.test(i.closedBy||'')) return false;
+    return true;
+  }).sort(DF.tab==='closed'?function(a,b){return a.closedAt<b.closedAt?1:-1;}:byPriority);
+}
+function renderDash(){
+  var k=D.kpi, cnt={verify:0,open:0,closed:0}, overdue=0, now=Date.now();
+  ISS.forEach(function(i){ if(i.status==='Fixed')cnt.verify++; else if(i.status==='Closed')cnt.closed++; else { cnt.open++;
+    var p=i.created.split(/[- :]/); if(now-new Date(+p[0],+p[1]-1,+p[2],+p[3]||0,+p[4]||0)>=86400000) overdue++; } });
+  var list=dashIssues();
+  var tabs=[['verify','To verify'],['open','Open'],['closed','Closed']];
+  app.innerHTML=topBar()+overviewHtml()+
+    '<details class="more-d" id="moredet"'+(DF.more?' open':'')+'><summary>All issues</summary><div>'+
+    '<div class="kpis">'+
+      '<div class="kpi"><span>Housekeeping Dept checked</span><b>'+k.hk+' / '+D.totalRooms+'</b></div>'+
+      '<div class="kpi"><span>Front Office Dept checked</span><b>'+k.fo+' / '+D.totalRooms+'</b></div>'+
+      '<div class="kpi'+(k.missed?' red':'')+'"><span>Missed by Housekeeping Dept</span><b>'+k.missed+'</b></div>'+
+      '<div class="kpi'+(cnt.verify?' amber':'')+'"><span>To verify</span><b>'+cnt.verify+'</b></div>'+
+    '</div>'+
+    '<div class="card" id="issues"><div class="bar"><h2>Issues</h2><div class="seg">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" aria-pressed="'+(DF.tab===t[0])+'">'+t[1]+' ('+cnt[t[0]]+')</button>';}).join('')+'</div></div>'+
+      '<div class="seg">'+
+        '<button id="fmissed" aria-pressed="'+DF.missed+'">Missed by Housekeeping Dept only</button>'+
+        (DF.tab==='closed'?'<button id="fbyteam" aria-pressed="'+DF.byTeam+'">Closed by staff</button>':'')+
+        (DF.room?'<button id="froom" aria-pressed="true">Room '+esc(DF.room)+' ✕</button>':'')+
+      '</div></div>'+
+    (list.length?'<div class="list">'+list.map(cardHtml).join('')+'</div>':'<div class="card empty">No issues here.</div>')+
+    '</div></details>';
+  bindTop(); bindCards(renderDash); bindOverview();
+  $('refresh').onclick=loadDash;
+  $('day').onchange=function(e){ if(e.target.value){ DF.day=e.target.value; loadDash(); } };
+  each('[data-tab]',function(b){b.onclick=function(){ DF.tab=b.dataset.tab; DF.tabSet=true; renderDash(); };});
+  each('.cmp[data-room]',function(el){ function pick(){ DF.room=DF.room===el.dataset.room?'':el.dataset.room; if(DF.room) DF.tab=pickTab(DF.room); renderDash(); if(DF.room) $('issues').scrollIntoView({behavior:'smooth'}); }
+    el.onclick=pick; el.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } }; });
+  $('fmissed').onclick=function(){ DF.missed=!DF.missed; renderDash(); };
+  var fb=$('fbyteam'); if(fb) fb.onclick=function(){ DF.byTeam=!DF.byTeam; renderDash(); };
+  var fr=$('froom'); if(fr) fr.onclick=function(){ DF.room=''; renderDash(); };
+  var ar=$('allrooms'); if(ar) ar.onclick=function(){ DF.room=''; renderDash(); };
+}
+/* ---------- manager overview ---------- */
+var TEAM_SHORT={'Housekeeping':'Housekeeping','Maintenance':'Maintenance'};
+function byDept(i){ return esc(i.foundRole||''); }
+function ovStatus(i){
+  if(i.status==='Closed') return '<span class="st ok">Completed</span>';
+  if(i.status==='Fixed') return '<span class="st info">To verify</span>';
+  if(i.status==='In progress') return '<span class="st warn">Progress</span>';
+  return '<span class="st bad">Pending</span>';
+}
+function daysOld(i){ var p=i.date.split('-'), t=D.today.split('-');
+  var n=Math.round((new Date(+t[0],+t[1]-1,+t[2],12)-new Date(+p[0],+p[1]-1,+p[2],12))/86400000); return n<=0?'Today':n; }
+function ovRow(i,cells){ return '<div class="ovr" role="button" tabindex="0" data-goto="'+esc(i.id)+'" aria-label="'+esc(i.text)+', room '+esc(i.room)+'">'+cells.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>'; }
+function todayCard(title,role,done,pending){
+  var o=D.overview, list=ISS.filter(function(i){return i.date===D.day&&i.foundRole===role;}).sort(function(a,b){return a.created<b.created?-1:1;});
+  return '<div class="ovc"><h3><span>'+title+'</span><span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">'+(D.day===D.today?'today':esc(D.day))+'</span></h3>'+
+    '<div class="stats"><div><b>'+(o.arrivals?o.arrivals.length:'–')+'</b>Check-ins</div><div><b>'+done.length+'</b>Completed</div>'+
+      '<div><b'+(pending&&pending.length?' style="color:var(--warn)"':'')+'>'+(pending?pending.length:'–')+'</b>Pending</div><div><b'+(list.length?' style="color:var(--bad)"':'')+'>'+list.length+'</b>Issues</div></div>'+
+    (pending&&pending.length?'<div class="meta">Waiting: '+pending.map(esc).join(' · ')+'</div>':'')+
+    (list.length?'<div class="ovt t3"><span class="h">Issue</span><span class="h">Room</span><span class="h">Status</span>'+
+      list.map(function(i){ return ovRow(i,[esc(i.text),esc(i.room),ovStatus(i)]); }).join('')+'</div>'
+      :'<p class="meta" style="margin:0">No issues found'+(D.day===D.today?' today':'')+'.</p>')+
+  '</div>';
+}
+function overviewHtml(){
+  var o=D.overview, open=ISS.filter(function(i){return i.status!=='Closed';}), today=ISS.filter(function(i){return i.date===D.day;});
+  var follow=open.filter(function(i){return i.date<D.day;}).sort(function(a,b){return a.created<b.created?-1:1;});
+  var hkPend=o.hkPending?o.hkPending.length:null;
+  var shown=DF.allFollow?follow:follow.slice(0,8);
+  return '<div class="ov">'+
+    '<div class="sec"><span>'+(D.day===D.today?'Today':esc(D.day))+'</span><span class="row" style="flex:0 0 auto;gap:6px"><input type="date" id="day" value="'+esc(D.day)+'" max="'+esc(D.today)+'" aria-label="Day"><button id="refresh" style="padding:5px 10px;font-size:13px">Refresh</button></span></div>'+
+    '<div class="tiles">'+
+      '<div class="tile"><span>Check-ins</span><b>'+(o.arrivals?o.arrivals.length:'–')+'</b></div>'+
+      '<div class="tgrp"><div class="cap">Housekeeping Dept</div><div class="in">'+
+        '<div class="tile"><span>Done</span><b>'+o.hkDone.length+'</b></div>'+
+        '<div class="tile'+(hkPend?' amber':'')+'"><span>Pending</span><b>'+(hkPend===null?'–':hkPend)+'</b></div>'+
+      '</div></div>'+
+      '<div class="tile'+(open.length?' red':'')+'"><span>Total issues</span><b>'+open.length+'</b></div>'+
+      '<div class="tile"><span>Today issues</span><b>'+today.length+'</b></div>'+
+    '</div>'+
+    (o.arrivals?'':'<p class="meta" style="margin:0">No check-ins entered for this day yet (Arrivals tab).</p>')+
+    '<div class="ovgrid">'+
+      '<div class="ovc"><h3><span>Follow up issues</span><span>'+follow.length+'</span></h3>'+
+        (follow.length?'<div class="ovt"><span class="h">Issue</span><span class="h">Room</span><span class="h">Days</span><span class="h">Status</span>'+
+          shown.map(function(i){ return ovRow(i,[esc(i.text)+'<small>'+byDept(i)+'</small>',esc(i.room),daysOld(i),ovStatus(i)]); }).join('')+'</div>'+
+          (follow.length>shown.length?'<button id="allfollow" style="padding:8px;font-size:13px">Show all '+follow.length+'</button>':'')
+          :'<p class="meta" style="margin:0">Nothing older than a day is open.</p>')+
+      '</div>'+
+      todayCard('Housekeeping Dept','Housekeeping Dept',o.hkDone,o.hkPending)+
+      todayCard('Front Office Dept','Front Office Dept',o.foDone,o.foPending)+
+    '</div>'+
+    '<div class="ovc"><h3><span>Rooms · issues in the last 30 days</span></h3><div class="heat">'+
+      o.heat.map(function(h){ return '<button class="'+(h.n>5?'h2':(h.n?'h1':''))+'" data-heat="'+esc(h.id)+'" title="Room '+esc(h.id)+': '+h.n+' issue'+(h.n===1?'':'s')+'" aria-label="Room '+esc(h.id)+', '+h.n+' issues">'+esc(h.id)+'</button>'; }).join('')+
+    '</div><div class="legend"><span><i style="background:var(--grey)"></i>No issue</span><span><i style="background:#f0a35e"></i>1 to 5</span><span><i style="background:#d64541"></i>More than 5</span></div></div>'+
+  '</div>';
+}
+function openDetails(room,issueId){
+  DF.more=true; DF.room=room; DF.team=''; DF.missed=false; DF.byTeam=false;
+  var i=issueId&&ISS.filter(function(x){return x.id===issueId;})[0];
+  DF.tab=i?(i.status==='Fixed'?'verify':(i.status==='Closed'?'closed':'open')):pickTab(room); DF.tabSet=true;
+  renderDash();
+  var el=i?$('is-'+i.id):$('issues'); if(el){ el.scrollIntoView({behavior:'smooth',block:'center'}); if(i){ el.classList.add('flash'); setTimeout(function(){el.classList.remove('flash');},2000); } }
+}
+function bindOverview(){
+  each('[data-goto]',function(el){ function go(){ var i=ISS.filter(function(x){return x.id===el.dataset.goto;})[0]; if(i) openDetails(i.room,i.id); }
+    el.onclick=go; el.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } }; });
+  each('[data-heat]',function(b){ b.onclick=function(){ openDetails(b.dataset.heat); }; });
+  var af=$('allfollow'); if(af) af.onclick=function(){ DF.allFollow=true; renderDash(); };
+  var md=$('moredet'); if(md) md.ontoggle=function(){ DF.more=md.open; };
+}
+
+function pickTab(room){
+  var mine=ISS.filter(function(i){return i.room===room;});
+  if(mine.some(function(i){return i.status==='Fixed';})) return 'verify';
+  if(mine.some(function(i){return i.status==='Open'||i.status==='In progress';})) return 'open';
+  return mine.length?'closed':DF.tab;
+}
+
+/* ---------- start ---------- */
+login();
 </script>
 </body>
 </html>
