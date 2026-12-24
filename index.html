@@ -753,7 +753,7 @@ function ovStatus(i){
 }
 function daysOld(i){ var p=i.date.split('-'), t=D.today.split('-');
   var n=Math.round((new Date(+t[0],+t[1]-1,+t[2],12)-new Date(+p[0],+p[1]-1,+p[2],12))/86400000); return n<=0?'Today':n; }
-function ovRow(i,cells){ return '<div class="ovr" role="button" tabindex="0" data-goto="'+esc(i.id)+'" aria-label="'+esc(i.text)+', room '+esc(i.room)+'">'+cells.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>'; }
+function ovRow(i,cells){ if((i.voice||[]).length) cells=[cells[0]+' <span title="Voice note">🎤</span>'].concat(cells.slice(1)); return '<div class="ovr" role="button" tabindex="0" data-goto="'+esc(i.id)+'" aria-label="'+esc(i.text)+', room '+esc(i.room)+'">'+cells.map(function(c){return '<span>'+c+'</span>';}).join('')+'</div>'; }
 function todayCard(title,role,done,pending){
   var o=D.overview, list=ISS.filter(function(i){return i.date===D.day&&i.foundRole===role;}).sort(function(a,b){return a.created<b.created?-1:1;});
   return '<div class="ovc"><h3><span>'+title+'</span><span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">'+(D.day===D.today?'today':esc(D.day))+'</span></h3>'+
