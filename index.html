@@ -184,7 +184,7 @@ table.simple td{padding:8px 4px;border-top:1px solid var(--line)}
 var API='https://script.google.com/macros/s/AKfycbz5gKT5TawvZuzUuPHHCiUuM4twsyXlrpP2bk3qyUvdEh6s5Imv7rZlSYfHJvBBOto/exec';
 var TG=window.Telegram&&Telegram.WebApp, INIT=(TG&&TG.initData)||'';
 if(TG){ try{TG.ready();TG.expand();if(TG.disableVerticalSwipes)TG.disableVerticalSwipes();}catch(e){} }
-var PIN='tg', ME=null, VIEW='';
+var PIN='tg', ME=null, VIEW='', SW=false;
 /* Link from a Telegram alert: ...exec?room=05 opens that room's issues after login. */
 var LINK_ROOM='';
 /* Link from a Telegram alert: t.me/<bot>?startapp=room05 (or ?room=05) opens that room's issues. */
@@ -216,21 +216,24 @@ function toast(text){ var t=document.createElement('div'); t.className='card err
 function topBar(){
   return '<div class="top"><div class="who"><b>'+esc(ME.name)+'</b><span class="muted">'+esc(ME.role)+'</span></div>'+
     (ME.views.length>1?ME.views.map(function(v){return '<button data-view="'+v+'"'+(VIEW===v?' aria-current="true"':'')+'>'+VIEW_NAMES[v]+'</button>';}).join(''):'')+
-    '</div>';
+    '<button id="logout">Switch user</button></div>';
 }
 function bindTop(){
   each('[data-view]',function(b){b.onclick=function(){go(b.dataset.view);};});
+  $('logout').onclick=function(){ askPin('',true); };
 }
 function go(v){ VIEW=v; app.className=(v==='dashboard'||v==='inbox'?'wide':''); if(v==='check') startCheck(); else if(v==='inbox') loadInbox(); else loadDash(); }
 
 function screen(h){ foot.hidden=true; app.className=''; app.innerHTML='<div class="card" style="max-width:380px;width:100%;margin:40px auto"><h1>Daily room check</h1><p class="muted">Angkor Village Hotel</p>'+h+'</div>'; }
-function askPin(text){
-  screen('<p>First time here: type your PIN once. After that, Telegram knows it is you.</p>'+
+function askPin(text,sw){
+  if(sw!==undefined) SW=sw;
+  screen('<p>'+(SW?'Type the PIN of the person to switch to. This phone then opens as that person.':'First time here: type your PIN once. After that, Telegram knows it is you.')+'</p>'+
     '<div><label for="pin">Your PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div>'+
-    (text?'<p class="err" role="alert">'+esc(text)+'</p>':'')+'<button class="primary" id="go">Link my Telegram</button>');
+    (text?'<p class="err" role="alert">'+esc(text)+'</p>':'')+'<button class="primary" id="go">'+(SW?'Switch':'Link my Telegram')+'</button>'+(SW&&ME?'<button id="pcancel">Cancel</button>':''));
+  var pc=$('pcancel'); if(pc) pc.onclick=function(){ SW=false; go(VIEW); };
   var i=$('pin'); i.focus();
   function doIt(){ if(!i.value.trim()){i.focus();return;} var b=$('go'); b.disabled=true; b.textContent='Checking…';
-    call('linkTelegram',i.value.trim()).then(function(){ login(); })
+    call('linkTelegram',i.value.trim()).then(function(){ SW=false; login(); })
     .catch(function(e){ askPin(/Wrong PIN/.test(msg(e))?'Wrong PIN. Try again.':msg(e)); }); }
   $('go').onclick=doIt; i.onkeydown=function(e){if(e.key==='Enter')doIt();};
 }
